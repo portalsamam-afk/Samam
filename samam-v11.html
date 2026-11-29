@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#0d2344">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="دستور خرید">
+  <meta name="apple-mobile-web-app-title" content="درخواست‌های ارزی">
   <meta name="description" content="محاسبه آفلاین خرید دلار و ساخت دو رسید مستقل برای صراف و صاحب سرمایه">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <title>دستور خرید دلار | سمام</title>
+  <title>درخواست‌های ارزی و ریالی | سمام</title>
 <style>
 @font-face {
   font-family: "SamamBNazanin";
@@ -53,14 +53,42 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 .preview {display:block;width:100%;max-width:480px;margin:0 auto;border-radius:15px;border:1px solid #dfebf6;box-shadow:0 12px 20px #1b376012;user-select:none;-webkit-user-select:none}
 @media (max-width:360px) {.wrap {padding:10px 9px 23px}.sheet {padding:13px 12px}.form-grid{gap:10px 8px}input {font-size:14px}.field label{font-size:11px}.unit{font-size:10px}}
 @media (prefers-reduced-motion:reduce) {.input-box{transition:none}}
+
+/* Four independent workflows; existing buy form/receipt styles remain intact. */
+.operation-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.operation-tab{min-height:49px;padding:11px 5px;background:white;color:#3a587b;border:1px solid #c8d8eb;border-radius:13px;box-shadow:0 5px 13px #123c6b0b;font-size:12px}
+.operation-tab[aria-selected="true"]{background:#102849;color:#fff;border-color:#102849}
+.operation-panel{min-width:0}
+.operation-panel .sheet{margin-bottom:12px}
+.operation-panel .field textarea{width:100%;min-height:90px;border:0;resize:vertical;outline:0;background:transparent;padding:12px 0;font:700 14px -apple-system,Tahoma,Arial,sans-serif;direction:rtl}
+.op-preview{margin-top:17px}
+.account-panel{border:1px solid #dce7f4;background:#f9fbff;padding:13px;border-radius:15px;margin-top:11px}
+.account-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:13px}
+.account-head button{min-height:34px;background:#ffebe9;color:#a93f35;font-size:11px;padding:5px 12px}
+.account-words,.total-words{font-size:11px;color:#25608b;line-height:1.8;margin-top:5px}
+.account-panel .field.wide{grid-column:span 2}
+.op-note{font-size:11px;line-height:1.8;color:#6a7890;margin:10px 0 0}
+.op-add{margin-top:11px;display:block;width:100%;background:#e7f1fe;color:#155caa;min-height:43px}
+.op-amount-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12px;gap:8px}
+.op-amount-row strong{font-size:15px;color:#1657a4}
+.op-stamp{margin-top:14px}
+@media (min-width:440px){.operation-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.operation-tab{min-height:62px}}
 </style>
 </head>
 <body>
 <main class="wrap">
   <header class="head">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>دستور خرید دلار</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۱۵</p></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۱۶</p></div></div>
     <span class="offline">◉ آفلاین</span>
   </header>
+
+  <nav class="operation-tabs" role="tablist" aria-label="نوع درخواست">
+    <button class="operation-tab" type="button" role="tab" data-operation="buy" aria-selected="true">درخواست خرید دلار</button>
+    <button class="operation-tab" type="button" role="tab" data-operation="sell" aria-selected="false">درخواست فروش دلار</button>
+    <button class="operation-tab" type="button" role="tab" data-operation="deliver" aria-selected="false">درخواست تحویل فیزیکی دلار</button>
+    <button class="operation-tab" type="button" role="tab" data-operation="transfer" aria-selected="false">درخواست واریز وجه</button>
+  </nav>
+  <div id="buyPanel" class="operation-panel" role="tabpanel">
   <section class="sheet" aria-labelledby="form-title">
     <div class="section"><h2 id="form-title" class="section-title">اطلاعات معامله</h2></div>
     <div class="form-grid">
@@ -102,13 +130,109 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
       <button id="save" class="secondary" type="button">↓ ذخیره رسید صراف</button>
     </div>
   </section>
+
+  </div>
+  <div id="sellPanel" class="operation-panel" role="tabpanel" hidden>
+    <section class="sheet">
+      <div class="section"><h2 class="section-title">اطلاعات درخواست فروش دلار</h2></div>
+      <div class="form-grid">
+        <div class="field wide"><label for="sellUsd">مقدار دلار فروخته‌شده</label><div class="input-box"><input id="sellUsd" inputmode="decimal" type="text" autocomplete="off"><span class="unit">دلار</span></div></div>
+        <div class="field"><label for="sellActual">نرخ واقعی توافق‌شده با صراف</label><div class="input-box"><input id="sellActual" inputmode="numeric" type="text" autocomplete="off"><span class="unit">تومان</span></div></div>
+        <div class="field"><label for="sellAnnounced">نرخ اعلامی به صاحب سرمایه</label><div class="input-box"><input id="sellAnnounced" inputmode="numeric" type="text" autocomplete="off"><span class="unit">تومان</span></div></div>
+      </div>
+      <div class="receipt-date-panel op-stamp">
+        <div class="receipt-date-head"><strong>تاریخ و ساعت فروش</strong><span id="sellStampMode" class="receipt-date-status">خودکار از گوشی</span></div>
+        <div class="form-grid receipt-date-grid">
+          <div class="field"><label for="sellDate">تاریخ شمسی</label><div class="input-box"><input id="sellDate" type="text" autocomplete="off"></div></div>
+          <div class="field"><label for="sellTime">ساعت (۲۴ ساعته)</label><div class="input-box"><input id="sellTime" type="text" autocomplete="off"></div></div>
+        </div>
+        <button id="sellResetStamp" class="receipt-date-reset" type="button">↻ استفاده از تاریخ و ساعت گوشی</button>
+      </div>
+      <p class="hint">نرخ اعلامی فروش باید کمتر یا مساوی نرخ واقعی توافق‌شده با صراف باشد.</p>
+      <div id="sellError" class="error" role="alert"></div>
+      <section id="sellResults" class="results" hidden>
+        <h3 class="result-title">خلاصه فروش دلار</h3>
+        <div class="result-row"><span>مبلغ واقعی فروش دلار</span><strong id="sellGross">—</strong></div>
+        <div class="result-row"><span>طلب ریالی صاحب سرمایه</span><strong id="sellOwnerDebt">—</strong></div>
+        <div class="result-row total"><span>طلب ریالی مجموعه از صراف</span><strong id="sellSpread">—</strong></div>
+      </section>
+    </section>
+    <section id="sellReceiptSection" class="op-preview" hidden>
+      <h2 class="preview-title">رسیدهای درخواست فروش</h2>
+      <div class="receipt-tabs" role="group">
+        <button id="sellBrokerTab" class="receipt-tab" type="button" aria-pressed="true">رسید صراف</button>
+        <button id="sellOwnerTab" class="receipt-tab" type="button" aria-pressed="false">رسید صاحب سرمایه</button>
+      </div>
+      <img id="sellPreview" class="preview" alt="پیش‌نمایش رسید فروش" />
+      <div class="actions">
+        <button id="sellShare" class="primary" type="button">↗ اشتراک رسید</button>
+        <button id="sellSave" class="secondary" type="button">↓ ذخیره رسید</button>
+      </div>
+    </section>
+  </div>
+  <div id="deliverPanel" class="operation-panel" role="tabpanel" hidden>
+    <section class="sheet">
+      <div class="section"><h2 class="section-title">اطلاعات تحویل فیزیکی دلار</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="deliverDate">تاریخ تحویل (شمسی)</label><div class="input-box"><input id="deliverDate" type="text" placeholder="۱۴۰۵/۰۹/۰۸" autocomplete="off"></div></div>
+        <div class="field"><label for="deliverTime">ساعت تحویل</label><div class="input-box"><input id="deliverTime" type="text" placeholder="۱۴:۳۰" autocomplete="off"></div></div>
+        <div class="field wide"><label for="deliverUsd">مقدار دلار تحویل‌داده‌شده</label><div class="input-box"><input id="deliverUsd" type="text" inputmode="decimal" autocomplete="off"><span class="unit">دلار</span></div></div>
+        <div class="field wide"><label for="deliverName">نام و نام خانوادگی تحویل‌گیرنده</label><div class="input-box"><input id="deliverName" type="text" autocomplete="off" dir="rtl" style="text-align:right;direction:rtl"></div></div>
+        <div class="field wide"><label for="deliverAddress">آدرس محل تحویل</label><div class="input-box"><textarea id="deliverAddress" autocomplete="off"></textarea></div></div>
+      </div>
+      <p class="hint">تاریخ و ساعت تحویل فقط به‌صورت دستی ثبت می‌شوند.</p>
+      <div id="deliverError" class="error" role="alert"></div>
+    </section>
+    <section id="deliverReceiptSection" class="op-preview" hidden>
+      <h2 class="preview-title">رسید تحویل دلار</h2>
+      <img id="deliverPreview" class="preview" alt="رسید تحویل دلار"/>
+      <div class="actions">
+        <button id="deliverShare" class="primary" type="button">↗ اشتراک رسید</button>
+        <button id="deliverSave" class="secondary" type="button">↓ ذخیره رسید</button>
+      </div>
+    </section>
+  </div>
+  <div id="transferPanel" class="operation-panel" role="tabpanel" hidden>
+    <section class="sheet">
+      <div class="section"><h2 class="section-title">درخواست واریز عواید فروش دلار</h2></div>
+      <div class="form-grid">
+        <div class="field wide">
+          <label for="transferTotal">مجموع مبلغ درخواستی برای واریز</label>
+          <div class="input-box"><input id="transferTotal" type="text" inputmode="numeric" autocomplete="off"><span class="unit">تومان</span></div>
+          <div id="transferTotalWords" class="total-words" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="receipt-date-panel op-stamp">
+        <div class="receipt-date-head"><strong>تاریخ و ساعت درخواست</strong><span id="transferStampMode" class="receipt-date-status">خودکار از گوشی</span></div>
+        <div class="form-grid receipt-date-grid">
+          <div class="field"><label for="transferDate">تاریخ شمسی</label><div class="input-box"><input id="transferDate" type="text" autocomplete="off"></div></div>
+          <div class="field"><label for="transferTime">ساعت (۲۴ ساعته)</label><div class="input-box"><input id="transferTime" type="text" autocomplete="off"></div></div>
+        </div>
+        <button id="transferResetStamp" class="receipt-date-reset" type="button">↻ استفاده از تاریخ و ساعت گوشی</button>
+      </div>
+      <h3 class="preview-title">حساب‌های معرفی‌شده صاحب سرمایه</h3>
+      <div id="transferAccounts"></div>
+      <button id="transferAdd" class="op-add" type="button">+ افزودن حساب جدید</button>
+      <div class="op-amount-row"><span>مجموع مبالغ حساب‌ها</span><strong id="transferAccountsTotal">۰ تومان</strong></div>
+      <p class="op-note">مجموع مبالغ حساب‌ها باید دقیقاً با کل مبلغ درخواستی برابر باشد. اعتبارسنجی شماره شبا، مالکیت واقعی حساب را تأیید نمی‌کند.</p>
+      <div id="transferError" class="error" role="alert"></div>
+    </section>
+    <section id="transferReceiptSection" class="op-preview" hidden>
+      <h2 class="preview-title">رسید واریز وجه</h2>
+      <img id="transferPreview" class="preview" alt="رسید واریز وجه"/>
+      <div class="actions">
+        <button id="transferShare" class="primary" type="button">↗ اشتراک رسید</button>
+        <button id="transferSave" class="secondary" type="button">↓ ذخیره رسید</button>
+      </div>
+    </section>
+  </div>
 </main>
 <script>
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
 const ids=['deposit','fee','actual','announced'];
-const fmt = n => new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0}).format(n);
+const fmt = n => new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0}).format(Math.round(n/1000)*1000);
 const usdFmt = n => new Intl.NumberFormat('fa-IR',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:true}).format(Math.round(n*100)/100);
 const normalize = x => String(x ?? '').trim().replace(/[\u06f0-\u06f9]/g, ch=>String(ch.charCodeAt(0)-0x06f0)).replace(/[\u0660-\u0669]/g,ch=>String(ch.charCodeAt(0)-0x0660)).replace(/[\u066c\u060c\s,_]/g,'').replace(/[\u066b]/g,'.');
 const parseNum = id => {const txt=normalize($(id).value); if(!txt || !/^\d+(\.\d+)?$/.test(txt)) return NaN;return Number(txt)};
@@ -206,7 +330,7 @@ function drawReceipt(d,kind,stamp){
   rounded(g,25,24,w-50,h-48,33);g.fillStyle='#ffffff';g.fill();
   g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;
   rounded(g,62,54,1156,116,25);g.fillStyle='#102849';g.fill();
-  text(g,broker?'دستور خرید دلار ـ صراف':'رسید خرید دلار ـ صاحب سرمایه',w/2,129,'bold 55px '+receiptFontFamily,'#ffffff','center');
+  text(g,broker?'درخواست خرید دلار ـ صراف':'رسید خرید دلار ـ صاحب سرمایه',w/2,129,'bold 55px '+receiptFontFamily,'#ffffff','center');
   rounded(g,62,190,1156,78,20);g.fillStyle='#eaf3fe';g.fill();
   g.beginPath();g.moveTo(divider,208);g.lineTo(divider,251);g.lineWidth=2;g.strokeStyle='#7caad4';g.stroke();
   text(g,'تاریخ: '+stamp.date,(divider+right)/2,242,'bold 39px '+receiptFontFamily,'#173c69','center',490);
@@ -338,6 +462,311 @@ document.addEventListener('visibilitychange',()=>{
 });
 calc();
 if('serviceWorker' in navigator && window.isSecureContext) {window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update().catch(()=>{})).catch(()=>{}));}
+})();
+</script>
+
+<script>
+(() => {
+'use strict';
+const get = id => document.getElementById(id);
+const numFa = n => new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0}).format(Math.round(n/1000)*1000);
+const usdFa = n => new Intl.NumberFormat('fa-IR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+const toEn = s => String(s==null?'':s).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
+const toFa = s => String(s).replace(/[0-9]/g,c=>String.fromCharCode(c.charCodeAt(0)+1728));
+const cleanNum = s => toEn(s).replace(/[٬،,\s_]/g,'').replace(/٫/g,'.');
+const parsed = id => {const s=cleanNum(get(id).value);return /^\d+(\.\d+)?$/.test(s)?Number(s):NaN};
+const money = n => numFa(n)+' تومان';
+const usd = n => usdFa(n)+' دلار';
+const fontFamily='"SamamBNazanin","B Nazanin","BNazanin","Nazanin",Tahoma,Arial,sans-serif';
+const stampFmt=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'});
+const stampStates={sell:{manual:false},transfer:{manual:false}};
+const pad=n=>String(n).padStart(2,'0');
+function deviceStamp(){
+  const now=new Date(),parts=stampFmt.formatToParts(now),part=x=>Number(parts.find(p=>p.type===x).value);
+  return {date:toFa(part('year')+'/'+pad(part('month'))+'/'+pad(part('day'))),time:toFa(pad(now.getHours())+':'+pad(now.getMinutes()))};
+}
+function checkStamp(date,time){
+ const d=/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(toEn(date).trim().replace(/[-.]/g,'/'));
+ const t=/^(\d{1,2}):(\d{1,2})$/.exec(toEn(time).trim());
+ if(!d||!t)return null;
+ const yr=+d[1],mo=+d[2],day=+d[3],hr=+t[1],min=+t[2];
+ const days=mo>=1&&mo<=6?31:mo>=7&&mo<=11?30:mo===12?(yr%33===1||yr%33===5||yr%33===9||yr%33===13||yr%33===17||yr%33===22||yr%33===26||yr%33===30?30:29):0;
+ if(yr<1200||yr>1600||day<1||day>days||hr>23||min>59)return null;
+ return {date:toFa(yr+'/'+pad(mo)+'/'+pad(day)),time:toFa(pad(hr)+':'+pad(min))};
+}
+function syncStamp(prefix){
+ if(stampStates[prefix].manual)return;
+ const t=deviceStamp();
+ get(prefix+'Date').value=t.date;get(prefix+'Time').value=t.time;
+ get(prefix+'StampMode').textContent='خودکار از گوشی';
+}
+function getStamp(prefix){
+ if(stampStates[prefix])syncStamp(prefix);
+ return checkStamp(get(prefix+'Date').value,get(prefix+'Time').value);
+}
+['sell','transfer'].forEach(prefix=>{
+ syncStamp(prefix);
+ for(const field of ['Date','Time']){
+  get(prefix+field).addEventListener('input',()=>{
+   stampStates[prefix].manual=true;get(prefix+'StampMode').textContent='زمان انتخابی شما';
+   if(prefix==='sell')renderSell();else renderTransfer();
+  });
+ }
+ get(prefix+'ResetStamp').addEventListener('click',()=>{
+  stampStates[prefix].manual=false;syncStamp(prefix);
+  if(prefix==='sell')renderSell();else renderTransfer();
+ });
+});
+function inputDigits(e){
+ const raw=e.target.value,c=cleanNum(raw).replace(/[^0-9.]/g,'');
+ const dot=c.indexOf('.'),digits=dot<0?c:c.slice(0,dot+1)+c.slice(dot+1).replace(/\./g,'');
+ const [whole,frac]=digits.split('.');
+ const grouped=(whole||'').replace(/\B(?=(\d{3})+(?!\d))/g,'٬');
+ e.target.value=toFa(grouped)+(dot>=0?'٫'+toFa(frac||''):'');
+}
+const one=['','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده','یازده','دوازده','سیزده','چهارده','پانزده','شانزده','هفده','هجده','نوزده'];
+const tens=['','','بیست','سی','چهل','پنجاه','شصت','هفتاد','هشتاد','نود'];
+const hundreds=['','صد','دویست','سیصد','چهارصد','پانصد','ششصد','هفتصد','هشتصد','نهصد'];
+function toWordsChunk(n){
+ const parts=[],h=Math.floor(n/100),rem=n%100;
+ if(h)parts.push(hundreds[h]);
+ if(rem<20){if(rem)parts.push(one[rem]);}else{
+  parts.push(tens[Math.floor(rem/10)]);
+  if(rem%10)parts.push(one[rem%10]);
+ }
+ return parts.join(' و ');
+}
+function tomanWords(n){
+ if(!Number.isSafeInteger(n)||n<0)return '';
+ if(!n)return 'صفر تومان';
+ const scales=['','هزار','میلیون','میلیارد','هزار میلیارد'],parts=[];
+ let i=0;
+ while(n && i<scales.length){
+  const v=n%1000;
+  if(v)parts.unshift(toWordsChunk(v)+(scales[i]?' '+scales[i]:''));
+  n=Math.floor(n/1000);i++;
+ }
+ return parts.join(' و ')+' تومان';
+}
+function setError(prefix,message){
+ const box=get(prefix+'Error');box.textContent=message||'';box.classList.toggle('show',!!message);
+}
+function blankOrBad(prefix,required){
+ const values=required.map(id=>get(id).value.trim());
+ return values.every(x=>!x)?'empty':null;
+}
+function drawCanvas(title,entries,stamp,note){
+ const w=1280,l=62,r=1218,split=638,top=300,rowH=132,gap=15,bottom=note?144:62;
+ const height=top+entries.length*rowH+Math.max(0,entries.length-1)*gap+bottom;
+ const c=document.createElement('canvas');c.width=w;c.height=height;
+ const g=c.getContext('2d');
+ g.fillStyle='#edf4fc';g.fillRect(0,0,w,height);
+ g.shadowColor='rgba(15,42,83,.10)';g.shadowBlur=22;g.shadowOffsetY=8;
+ g.beginPath();g.roundRect(25,24,w-50,height-48,33);g.fillStyle='#fff';g.fill();
+ g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;
+ function rect(x,y,w,h,rad,color){g.beginPath();g.roundRect(x,y,w,h,rad);g.fillStyle=color;g.fill();}
+ function t(value,x,y,size,color,align,maxWidth){
+  g.font='bold '+size+'px '+fontFamily;g.fillStyle=color;g.textAlign=align||'center';g.direction='rtl';g.fillText(String(value),x,y,maxWidth);
+ }
+ rect(l,54,r-l,116,25,'#102849');t(title,w/2,128,53,'#fff','center',1070);
+ rect(l,190,r-l,78,20,'#eaf3fe');t('تاریخ: '+stamp.date,(split+r)/2,242,37,'#173c69');t('ساعت: '+stamp.time,(l+split)/2,242,37,'#173c69');
+ for(let i=0;i<entries.length;i++){
+  const item=entries[i],y=top+i*(rowH+gap),isLast=i===entries.length-1;
+  rect(l,y,r-l,rowH,24,isLast?'#dcecff':'#f0f6ff');
+  g.beginPath();g.moveTo(split,y+22);g.lineTo(split,y+rowH-22);g.lineWidth=2;g.strokeStyle='#8ab1da';g.stroke();
+  const words=String(item[0]).split(/\s+/),lines=[];let s='';
+  g.font='bold 37px '+fontFamily;
+  for(const word of words){
+    const candidate=s?s+' '+word:word;
+    if(s&&g.measureText(candidate).width>490){lines.push(s);s=word;}
+    else s=candidate;
+  }
+  if(s)lines.push(s);
+  const start=y+rowH/2+(lines.length===1?11:-12);
+  lines.slice(0,3).forEach((line,j)=>t(line,(split+r)/2,start+j*39,36,'#102849','center',520));
+  const value=String(item[1]);let size=47;
+  g.font='bold '+size+'px '+fontFamily;
+  while(g.measureText(value).width>500&&size>25){size--;g.font='bold '+size+'px '+fontFamily;}
+  t(value,(l+split)/2,y+rowH/2+15,size,isLast?'#0e5aad':'#102849','center',510);
+ }
+ if(note){
+   const bottomY=top+entries.length*rowH+Math.max(0,entries.length-1)*gap+34;
+   rect(62,bottomY,1156,68,16,'#f5f8fc');
+   let sz=28;g.font='bold '+sz+'px '+fontFamily;
+   while(g.measureText(note).width>1070&&sz>19){sz--;g.font='bold '+sz+'px '+fontFamily;}
+   t(note,640,bottomY+44,sz,'#566d86','center',1100);
+ }
+ return c.toDataURL('image/png');
+}
+const stores={sell:{broker:null,owner:null},deliver:{single:null},transfer:{single:null}};
+let saleActive='broker',sellData=null,deliveryData=null,transferData=null;
+function showImage(prefix,kind,url){
+ get(prefix+'Preview').src=url;
+ get(prefix+'ReceiptSection').hidden=!url;
+}
+function sellTab(kind){
+ saleActive=kind;
+ get('sellBrokerTab').setAttribute('aria-pressed',String(kind==='broker'));
+ get('sellOwnerTab').setAttribute('aria-pressed',String(kind==='owner'));
+ const label=kind==='broker'?'صراف':'صاحب سرمایه';
+ get('sellShare').textContent='↗ اشتراک رسید '+label;
+ get('sellSave').textContent='↓ ذخیره رسید '+label;
+ showImage('sell',kind,stores.sell[kind]);
+}
+function renderSell(){
+ const required=['sellUsd','sellActual','sellAnnounced'];
+ const values=required.map(parsed);
+ const ready=required.some(id=>get(id).value.trim());
+ const hide=()=>{sellData=null;stores.sell={broker:null,owner:null};get('sellResults').hidden=true;get('sellReceiptSection').hidden=true;};
+ setError('sell','');
+ if(!ready){hide();return;}
+ if(values.some(v=>!Number.isFinite(v))){hide();return;}
+ const [q,a,b]=values;
+ if(q<=0||q>1e8||a<=0||b<=0){hide();setError('sell','مقدار دلار و نرخ‌ها باید مثبت و معتبر باشند.');return;}
+ if(Math.abs(q*100-Math.round(q*100))>0.000001){hide();setError('sell','مقدار دلار باید حداکثر دو رقم اعشار داشته باشد.');return;}
+ if(b>a){hide();setError('sell','نرخ اعلامی فروش نمی‌تواند بیشتر از نرخ واقعی توافق‌شده با صراف باشد.');return;}
+ const stamp=getStamp('sell');
+ if(!stamp){hide();setError('sell','تاریخ یا ساعت شمسی معتبر نیست.');return;}
+ const amount=Math.round(q*100)/100,real=Math.round(amount*a),owner=Math.round(amount*b),spread=real-owner;
+ sellData={amount,real,owner,spread,stamp};
+ get('sellGross').textContent=money(real);
+ get('sellOwnerDebt').textContent=money(owner);
+ get('sellSpread').textContent=money(spread);
+ get('sellResults').hidden=false;
+ stores.sell.broker=drawCanvas('درخواست فروش دلار ـ صراف',[
+  ['مقدار دلار فروخته‌شده',usd(amount)],
+  ['نرخ دلار',money(a)],
+  ['مبلغ کل فروش به نرخ واقعی',money(real)],
+  ['طلب ریالی صاحب سرمایه',money(owner)],
+  ['طلب ریالی مجموعه از صراف',money(spread)]
+ ],stamp);
+ stores.sell.owner=drawCanvas('رسید فروش دلار ـ صاحب سرمایه',[
+  ['مقدار دلار فروخته‌شده',usd(amount)],
+  ['نرخ دلار',money(b)],
+  ['طلب ریالی صاحب سرمایه',money(owner)]
+ ],stamp);
+ sellTab(saleActive);
+}
+['sellUsd','sellActual','sellAnnounced'].forEach(id=>get(id).addEventListener('input',e=>{inputDigits(e);renderSell();}));
+['sellBrokerTab','sellOwnerTab'].forEach((id,i)=>get(id).addEventListener('click',()=>sellTab(i===0?'broker':'owner')));
+function renderDelivery(){
+ const required=['deliverDate','deliverTime','deliverUsd','deliverName','deliverAddress'];
+ setError('deliver','');
+ const hide=()=>{deliveryData=null;stores.deliver.single=null;get('deliverReceiptSection').hidden=true;};
+ if(required.every(id=>!get(id).value.trim())){hide();return;}
+ const amount=parsed('deliverUsd'),stamp=getStamp('deliver'),name=get('deliverName').value.trim(),address=get('deliverAddress').value.trim();
+ if(!get('deliverUsd').value.trim()||!name||!address||!get('deliverDate').value.trim()||!get('deliverTime').value.trim()){hide();return;}
+ if(!Number.isFinite(amount)||amount<=0||Math.abs(amount*100-Math.round(amount*100))>0.000001){hide();setError('deliver','مقدار دلار باید مثبت و حداکثر دارای دو رقم اعشار باشد.');return;}
+ if(!stamp){hide();setError('deliver','تاریخ یا ساعت تحویل معتبر نیست.');return;}
+ if(name.length>100||address.length>250){hide();setError('deliver','نام یا نشانی بیش از حد طولانی است.');return;}
+ deliveryData={stamp,amount,name,address};
+ stores.deliver.single=drawCanvas('رسید تحویل دلار',[
+  ['مقدار دلار تحویل‌داده‌شده',usd(amount)],
+  ['نام و نام خانوادگی تحویل‌گیرنده',name],
+  ['آدرس محل تحویل',address]
+ ],stamp,'احراز هویت تحویل‌گیرنده ضروری است.');
+ showImage('deliver','single',stores.deliver.single);
+}
+['deliverDate','deliverTime','deliverName','deliverAddress'].forEach(id=>get(id).addEventListener('input',renderDelivery));
+get('deliverUsd').addEventListener('input',e=>{inputDigits(e);renderDelivery();});
+let rowSeq=0;
+function addAccount(){
+ if(get('transferAccounts').children.length>=12){setError('transfer','حداکثر ۱۲ حساب در هر رسید قابل درج است.');return;}
+ const row=document.createElement('div');row.className='account-panel';const id=++rowSeq;
+ row.dataset.accId=String(id);
+ row.innerHTML='<div class="account-head"><strong>حساب '+toFa(id)+'</strong><button type="button" class="account-remove">حذف حساب</button></div>'+
+ '<div class="form-grid">'+
+ '<div class="field wide"><label>نام صاحب حساب</label><div class="input-box"><input class="account-name" type="text" autocomplete="off" dir="rtl" style="text-align:right;direction:rtl"></div></div>'+
+ '<div class="field wide"><label>شماره شبا</label><div class="input-box"><input class="account-iban" type="text" autocomplete="off" dir="ltr" style="text-align:left;direction:ltr" placeholder="IR"></div></div>'+
+ '<div class="field wide"><label>مبلغ اختصاص‌یافته</label><div class="input-box"><input class="account-amount" type="text" inputmode="numeric" autocomplete="off"><span class="unit">تومان</span></div><div class="account-words" aria-live="polite"></div></div>'+
+ '</div>';
+ get('transferAccounts').appendChild(row);
+ row.querySelector('.account-remove').addEventListener('click',()=>{row.remove();updateAccountLabels();renderTransfer();});
+ row.querySelector('.account-name').addEventListener('input',renderTransfer);
+ row.querySelector('.account-iban').addEventListener('input',e=>{e.target.value=toEn(e.target.value).replace(/\s/g,'').toUpperCase();renderTransfer();});
+ row.querySelector('.account-amount').addEventListener('input',e=>{inputDigits(e);renderTransfer();});
+ updateAccountLabels();renderTransfer();
+}
+function updateAccountLabels(){
+ Array.from(get('transferAccounts').children).forEach((row,index)=>{row.querySelector('.account-head strong').textContent='حساب '+toFa(index+1);});
+}
+function validIban(iban){
+ if(!/^IR\d{24}$/.test(iban))return false;
+ const str=iban.slice(4)+'1827'+iban.slice(2,4);let mod=0;
+ for(const c of str)mod=(mod*10+Number(c))%97;
+ return mod===1;
+}
+function accountList(){
+ return Array.from(get('transferAccounts').children).map(row=>({
+  row,name:row.querySelector('.account-name').value.trim(),
+  iban:row.querySelector('.account-iban').value.trim().toUpperCase(),
+  amount:(()=>{const t=cleanNum(row.querySelector('.account-amount').value);return /^\d+(\.\d+)?$/.test(t)?Number(t):NaN;})()
+ }));
+}
+function renderTransfer(){
+ setError('transfer','');
+ const v=parsed('transferTotal'),accs=accountList();
+ const allSum=accs.reduce((sum,a)=>sum+(Number.isFinite(a.amount)?a.amount:0),0);
+ get('transferAccountsTotal').textContent=money(allSum);
+ get('transferTotalWords').textContent=Number.isSafeInteger(v)&&v>=0?tomanWords(Math.round(v/1000)*1000):'';
+ accs.forEach(a=>{a.row.querySelector('.account-words').textContent=Number.isSafeInteger(a.amount)&&a.amount>=0?tomanWords(Math.round(a.amount/1000)*1000):'';});
+ const hide=()=>{transferData=null;stores.transfer.single=null;get('transferReceiptSection').hidden=true;};
+ if(!get('transferTotal').value.trim()&&accs.every(a=>!a.name&&!a.iban&&!Number.isFinite(a.amount))){hide();return;}
+ if(!Number.isSafeInteger(v)||v<=0||v>1e13){hide();return;}
+ if(accs.length===0||accs.some(a=>!a.name||!a.iban||!Number.isSafeInteger(a.amount)||a.amount<=0)){hide();return;}
+ if(accs.some(a=>a.name.length>90)){hide();setError('transfer','نام صاحب حساب بیش از حد طولانی است.');return;}
+ if(accs.some(a=>!validIban(a.iban))){hide();setError('transfer','شماره شبای یکی از حساب‌ها معتبر نیست.');return;}
+ if(allSum!==v){hide();setError('transfer','جمع مبالغ حساب‌ها باید دقیقاً برابر مبلغ کل درخواست واریز باشد. اختلاف: '+money(Math.abs(v-allSum)));return;}
+ const stamp=getStamp('transfer');
+ if(!stamp){hide();setError('transfer','تاریخ یا ساعت درخواست معتبر نیست.');return;}
+ transferData={stamp,total:v,accounts:accs};
+ const entries=[['مجموع مبلغ واریزی',money(v)]];
+ accs.forEach((a,index)=>{const n=toFa(index+1);entries.push(['نام صاحب حساب '+n,a.name],['شماره شبای حساب '+n,a.iban],['مبلغ حساب '+n,money(a.amount)]);});
+ stores.transfer.single=drawCanvas('رسید واریز وجه',entries,stamp,'این رسید درخواست واریز است و به‌تنهایی تأیید انتقال بانکی نیست.');
+ showImage('transfer','single',stores.transfer.single);
+}
+get('transferAdd').addEventListener('click',addAccount);
+get('transferTotal').addEventListener('input',e=>{inputDigits(e);renderTransfer();});
+function asBlob(uri){const parts=uri.split(','),bytes=atob(parts[1]),arr=new Uint8Array(bytes.length);for(let i=0;i<bytes.length;i++)arr[i]=bytes.charCodeAt(i);return new Blob([arr],{type:'image/png'});}
+async function saveOrShare(prefix,kind,share){
+ if(prefix==='sell'&&sellData&&!stampStates.sell.manual)renderSell();
+ if(prefix==='transfer'&&transferData&&!stampStates.transfer.manual)renderTransfer();
+ const uri=stores[prefix][kind];if(!uri)return;
+ const name='samam-'+prefix+(kind==='single'?'':'-'+kind)+'-receipt.png';
+ const anchorDownload=()=>{
+  const a=document.createElement('a');a.href=uri;a.download=name;document.body.append(a);a.click();a.remove();
+ };
+ if(!share){anchorDownload();return;}
+ try{
+  const file=new File([asBlob(uri)],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){await navigator.share({files:[file],title:'رسید سمام'});}
+  else anchorDownload();
+ }catch(e){if(e.name!=='AbortError')anchorDownload();}
+}
+['sell','deliver','transfer'].forEach(prefix=>{
+ get(prefix+'Save').addEventListener('click',()=>saveOrShare(prefix,prefix==='sell'?saleActive:'single',false));
+ get(prefix+'Share').addEventListener('click',()=>saveOrShare(prefix,prefix==='sell'?saleActive:'single',true));
+});
+document.querySelectorAll('.operation-tab').forEach(button=>button.addEventListener('click',()=>{
+ const target=button.dataset.operation;
+ document.querySelectorAll('.operation-tab').forEach(b=>b.setAttribute('aria-selected',String(b===button)));
+ for(const key of ['buy','sell','deliver','transfer'])get(key+'Panel').hidden=key!==target;
+ if(target==='sell'&&sellData&&!stampStates.sell.manual)renderSell();
+ if(target==='transfer'&&transferData&&!stampStates.transfer.manual)renderTransfer();
+}));
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden){
+  if(sellData&&!stampStates.sell.manual)renderSell();
+  if(transferData&&!stampStates.transfer.manual)renderTransfer();
+ }
+});
+addAccount();
+renderSell();renderDelivery();renderTransfer();
+if(document.fonts&&document.fonts.load){
+ document.fonts.load('700 42px "SamamBNazanin"').then(loaded=>{
+  if(loaded.length){if(sellData)renderSell();if(deliveryData)renderDelivery();if(transferData)renderTransfer();}
+ }).catch(()=>{});
+}
 })();
 </script>
 </body>
