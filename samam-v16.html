@@ -65,7 +65,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 .account-panel{border:1px solid #dce7f4;background:#f9fbff;padding:13px;border-radius:15px;margin-top:11px}
 .account-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:13px}
 .account-head button{min-height:34px;background:#ffebe9;color:#a93f35;font-size:11px;padding:5px 12px}
-.account-words,.total-words{font-size:11px;color:#25608b;line-height:1.8;margin-top:5px}
+.account-words,.total-words,.input-words{font-size:11px;color:#25608b;line-height:1.8;margin-top:5px;min-height:0}
 .account-panel .field.wide{grid-column:span 2}
 .op-note{font-size:11px;line-height:1.8;color:#6a7890;margin:10px 0 0}
 .op-add{margin-top:11px;display:block;width:100%;background:#e7f1fe;color:#155caa;min-height:43px}
@@ -78,7 +78,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 <body>
 <main class="wrap">
   <header class="head">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۱۶</p></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۱۷</p></div></div>
     <span class="offline">◉ آفلاین</span>
   </header>
 
@@ -92,10 +92,10 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
   <section class="sheet" aria-labelledby="form-title">
     <div class="section"><h2 id="form-title" class="section-title">اطلاعات معامله</h2></div>
     <div class="form-grid">
-      <div class="field wide"><label for="deposit">مبلغ واریزی به حساب صراف</label><div class="input-box"><input id="deposit" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="مبلغ واریزی به تومان"><span class="unit">تومان</span></div></div>
+      <div class="field wide"><label for="deposit">مبلغ واریزی به حساب صراف</label><div class="input-box"><input id="deposit" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="مبلغ واریزی به تومان"><span class="unit">تومان</span></div><div id="depositWords" class="input-words" aria-live="polite"></div></div>
       <div class="field"><label for="fee">کارمزد</label><div class="input-box"><input id="fee" type="text" inputmode="decimal" autocomplete="off" aria-label="درصد کارمزد"><span class="unit" aria-hidden="true">٪</span></div></div>
-      <div class="field"><label for="actual">نرخ توافقی با صراف</label><div class="input-box"><input id="actual" type="text" inputmode="decimal" autocomplete="off" aria-label="نرخ واقعی دلار به تومان"><span class="unit">تومان</span></div></div>
-      <div class="field wide"><label for="announced">نرخ اعلامی به صاحب سرمایه <span style="color:#698098;font-weight:500">(فقط برای محاسبه)</span></label><div class="input-box"><input id="announced" type="text" inputmode="decimal" autocomplete="off" aria-label="نرخ اعلامی دلار به تومان"><span class="unit">تومان</span></div></div>
+      <div class="field"><label for="actual">نرخ توافقی با صراف</label><div class="input-box"><input id="actual" type="text" inputmode="decimal" autocomplete="off" aria-label="نرخ واقعی دلار به تومان"><span class="unit">تومان</span></div><div id="actualWords" class="input-words" aria-live="polite"></div></div>
+      <div class="field wide"><label for="announced">نرخ اعلامی به صاحب سرمایه <span style="color:#698098;font-weight:500">(فقط برای محاسبه)</span></label><div class="input-box"><input id="announced" type="text" inputmode="decimal" autocomplete="off" aria-label="نرخ اعلامی دلار به تومان"><span class="unit">تومان</span></div><div id="announcedWords" class="input-words" aria-live="polite"></div></div>
     </div>
     <div class="receipt-date-panel" aria-label="تاریخ و ساعت رسید">
       <div class="receipt-date-head"><strong>تاریخ و ساعت رسید</strong><span id="stampMode" class="receipt-date-status">خودکار از گوشی</span></div>
@@ -137,8 +137,8 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
       <div class="section"><h2 class="section-title">اطلاعات درخواست فروش دلار</h2></div>
       <div class="form-grid">
         <div class="field wide"><label for="sellUsd">مقدار دلار فروخته‌شده</label><div class="input-box"><input id="sellUsd" inputmode="decimal" type="text" autocomplete="off"><span class="unit">دلار</span></div></div>
-        <div class="field"><label for="sellActual">نرخ واقعی توافق‌شده با صراف</label><div class="input-box"><input id="sellActual" inputmode="numeric" type="text" autocomplete="off"><span class="unit">تومان</span></div></div>
-        <div class="field"><label for="sellAnnounced">نرخ اعلامی به صاحب سرمایه</label><div class="input-box"><input id="sellAnnounced" inputmode="numeric" type="text" autocomplete="off"><span class="unit">تومان</span></div></div>
+        <div class="field"><label for="sellActual">نرخ واقعی توافق‌شده با صراف</label><div class="input-box"><input id="sellActual" inputmode="numeric" type="text" autocomplete="off"><span class="unit">تومان</span></div><div id="sellActualWords" class="input-words" aria-live="polite"></div></div>
+        <div class="field"><label for="sellAnnounced">نرخ اعلامی به صاحب سرمایه</label><div class="input-box"><input id="sellAnnounced" inputmode="numeric" type="text" autocomplete="off"><span class="unit">تومان</span></div><div id="sellAnnouncedWords" class="input-words" aria-live="polite"></div></div>
       </div>
       <div class="receipt-date-panel op-stamp">
         <div class="receipt-date-head"><strong>تاریخ و ساعت فروش</strong><span id="sellStampMode" class="receipt-date-status">خودکار از گوشی</span></div>
@@ -548,6 +548,24 @@ function tomanWords(n){
  }
  return parts.join(' و ')+' تومان';
 }
+/* This helper describes the user's exact typed toman value. Receipt/summary output may
+   round to whole thousands, but input feedback must never conceal a typing mistake. */
+function exactTomanWords(raw){
+ const normalized=cleanNum(raw);
+ if(!/^\d+(?:\.\d+)?$/.test(normalized))return '';
+ const parts=normalized.split('.'),whole=Number(parts[0]);
+ if(!Number.isSafeInteger(whole))return '';
+ if(parts.length===1||!parts[1]||/^0+$/.test(parts[1]))return tomanWords(whole);
+ const f=parts[1],fnum=Number(f),base=tomanWords(whole).replace(/ تومان$/,'');
+ if(f.length<=3&&Number.isSafeInteger(fnum)){
+  return base+' ممیز '+toWordsChunk(fnum)+' '+['','دهم','صدم','هزارم'][f.length]+' تومان';
+ }
+ return base+' ممیز '+f.split('').map(n=>one[Number(n)]).join('، ')+' تومان';
+}
+function syncMoneyInputWords(id){
+ const target=get(id+'Words');
+ if(target)target.textContent=exactTomanWords(get(id).value);
+}
 function setError(prefix,message){
  const box=get(prefix+'Error');box.textContent=message||'';box.classList.toggle('show',!!message);
 }
@@ -647,7 +665,7 @@ function renderSell(){
  ],stamp);
  sellTab(saleActive);
 }
-['sellUsd','sellActual','sellAnnounced'].forEach(id=>get(id).addEventListener('input',e=>{inputDigits(e);renderSell();}));
+['sellUsd','sellActual','sellAnnounced'].forEach(id=>get(id).addEventListener('input',e=>{inputDigits(e);if(id!=='sellUsd')syncMoneyInputWords(id);renderSell();}));
 ['sellBrokerTab','sellOwnerTab'].forEach((id,i)=>get(id).addEventListener('click',()=>sellTab(i===0?'broker':'owner')));
 function renderDelivery(){
  const required=['deliverDate','deliverTime','deliverUsd','deliverName','deliverAddress'];
@@ -708,8 +726,8 @@ function renderTransfer(){
  const v=parsed('transferTotal'),accs=accountList();
  const allSum=accs.reduce((sum,a)=>sum+(Number.isFinite(a.amount)?a.amount:0),0);
  get('transferAccountsTotal').textContent=money(allSum);
- get('transferTotalWords').textContent=Number.isSafeInteger(v)&&v>=0?tomanWords(Math.round(v/1000)*1000):'';
- accs.forEach(a=>{a.row.querySelector('.account-words').textContent=Number.isSafeInteger(a.amount)&&a.amount>=0?tomanWords(Math.round(a.amount/1000)*1000):'';});
+ get('transferTotalWords').textContent=exactTomanWords(get('transferTotal').value);
+ accs.forEach(a=>{a.row.querySelector('.account-words').textContent=exactTomanWords(a.row.querySelector('.account-amount').value);});
  const hide=()=>{transferData=null;stores.transfer.single=null;get('transferReceiptSection').hidden=true;};
  if(!get('transferTotal').value.trim()&&accs.every(a=>!a.name&&!a.iban&&!Number.isFinite(a.amount))){hide();return;}
  if(!Number.isSafeInteger(v)||v<=0||v>1e13){hide();return;}
@@ -727,6 +745,7 @@ function renderTransfer(){
 }
 get('transferAdd').addEventListener('click',addAccount);
 get('transferTotal').addEventListener('input',e=>{inputDigits(e);renderTransfer();});
+['deposit','actual','announced'].forEach(id=>get(id).addEventListener('input',()=>syncMoneyInputWords(id)));
 function asBlob(uri){const parts=uri.split(','),bytes=atob(parts[1]),arr=new Uint8Array(bytes.length);for(let i=0;i<bytes.length;i++)arr[i]=bytes.charCodeAt(i);return new Blob([arr],{type:'image/png'});}
 async function saveOrShare(prefix,kind,share){
  if(prefix==='sell'&&sellData&&!stampStates.sell.manual)renderSell();
