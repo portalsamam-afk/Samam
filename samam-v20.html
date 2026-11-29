@@ -79,7 +79,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 <body>
 <main class="wrap">
   <header class="head">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۰</p></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۱</p></div></div>
     <span class="offline">◉ آفلاین</span>
   </header>
 
@@ -319,7 +319,7 @@ function drawReceipt(d,kind,stamp){
    ['نرخ مورد توافق',fmt(d.actual)+' تومان'],
    ['مبلغ خرید دلار',fmt(d.spent)+' تومان'],
    ['مقدار دلار خریداری‌شده',usdFmt(d.usd)+' دلار'],
-   ['طلب ریالی مجموعه از صراف',fmt(d.total)+' تومان']
+   ['طلب ریالی رحمانی از صراف',fmt(d.total)+' تومان']
   ]:[
    ['مبلغ واریزی صاحب سرمایه',fmt(d.deposit)+' تومان'],
    ['کارمزد کسرشده',fmt(d.fee)+' تومان'],
@@ -667,7 +667,7 @@ function renderSell(){
   ['نرخ دلار',money(a)],
   ['جمع مبلغ فروش',money(real)],
   ['طلب ریالی صاحب سرمایه',money(owner)],
-  ['طلب ریالی مجموعه از صراف',money(spread)]
+  ['طلب ریالی رحمانی از صراف',money(spread)]
  ],stamp);
  stores.sell.owner=drawCanvas('رسید فروش دلار ـ صاحب سرمایه',[
   ['مقدار دلار فروخته‌شده',usd(amount)],
