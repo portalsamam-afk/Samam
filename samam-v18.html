@@ -79,7 +79,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 <body>
 <main class="wrap">
   <header class="head">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۱</p></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۲</p></div></div>
     <span class="offline">◉ آفلاین</span>
   </header>
 
@@ -184,11 +184,11 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
       </div>
       <p class="hint">تاریخ و ساعت تحویل باید دستی وارد شوند. تاریخ و ساعت خاکستری داخل کادر فقط نمونه هستند و به‌معنای ثبت اطلاعات نیستند.</p>
       <div id="deliverError" class="error" role="alert"></div>
-      <button id="deliverGenerate" type="button" class="primary op-generate">صدور رسید تحویل دلار</button>
+      <button id="deliverGenerate" type="button" class="primary op-generate">صدور درخواست تحویل دلار</button>
     </section>
     <section id="deliverReceiptSection" class="op-preview" hidden>
-      <h2 class="preview-title">رسید تحویل دلار</h2>
-      <img id="deliverPreview" class="preview" alt="رسید تحویل دلار"/>
+      <h2 class="preview-title">درخواست تحویل دلار</h2>
+      <img id="deliverPreview" class="preview" alt="درخواست تحویل دلار"/>
       <div class="actions">
         <button id="deliverShare" class="primary" type="button">↗ اشتراک رسید</button>
         <button id="deliverSave" class="secondary" type="button">↓ ذخیره رسید</button>
@@ -690,7 +690,7 @@ function renderDelivery(){
  if(!/^\+?[۰-۹]{7,15}$/.test(phone)){hide();setError('deliver','شماره تماس تحویل‌گیرنده باید بین ۷ تا ۱۵ رقم باشد.');return;}
  if(name.length>100||address.length>250){hide();setError('deliver','نام یا نشانی بیش از حد طولانی است.');return;}
  deliveryData={stamp,amount,name,phone,address};
- stores.deliver.single=drawCanvas('رسید تحویل دلار',[
+ stores.deliver.single=drawCanvas('درخواست تحویل دلار',[
   ['مقدار دلار تحویل‌داده‌شده',usd(amount)],
   ['نام و نام خانوادگی تحویل‌گیرنده',name],
   ['شماره تماس تحویل‌گیرنده',phone],
