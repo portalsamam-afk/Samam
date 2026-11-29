@@ -69,6 +69,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 .account-panel .field.wide{grid-column:span 2}
 .op-note{font-size:11px;line-height:1.8;color:#6a7890;margin:10px 0 0}
 .op-add{margin-top:11px;display:block;width:100%;background:#e7f1fe;color:#155caa;min-height:43px}
+.op-generate{display:block;width:100%;margin-top:14px}
 .op-amount-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12px;gap:8px}
 .op-amount-row strong{font-size:15px;color:#1657a4}
 .op-stamp{margin-top:14px}
@@ -78,7 +79,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 <body>
 <main class="wrap">
   <header class="head">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۱۷</p></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۱۸</p></div></div>
     <span class="offline">◉ آفلاین</span>
   </header>
 
@@ -180,8 +181,9 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
         <div class="field wide"><label for="deliverName">نام و نام خانوادگی تحویل‌گیرنده</label><div class="input-box"><input id="deliverName" type="text" autocomplete="off" dir="rtl" style="text-align:right;direction:rtl"></div></div>
         <div class="field wide"><label for="deliverAddress">آدرس محل تحویل</label><div class="input-box"><textarea id="deliverAddress" autocomplete="off"></textarea></div></div>
       </div>
-      <p class="hint">تاریخ و ساعت تحویل فقط به‌صورت دستی ثبت می‌شوند.</p>
+      <p class="hint">تاریخ و ساعت تحویل باید دستی وارد شوند. تاریخ و ساعت خاکستری داخل کادر فقط نمونه هستند و به‌معنای ثبت اطلاعات نیستند.</p>
       <div id="deliverError" class="error" role="alert"></div>
+      <button id="deliverGenerate" type="button" class="primary op-generate">صدور رسید تحویل دلار</button>
     </section>
     <section id="deliverReceiptSection" class="op-preview" hidden>
       <h2 class="preview-title">رسید تحویل دلار</h2>
@@ -233,7 +235,11 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 const $ = id => document.getElementById(id);
 const ids=['deposit','fee','actual','announced'];
 const fmt = n => new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0}).format(Math.round(n/1000)*1000);
-const usdFmt = n => new Intl.NumberFormat('fa-IR',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:true}).format(Math.round(n*100)/100);
+const usdFmt = n => {
+  const [whole,fraction]=(Math.round(n*100)/100).toFixed(2).split('.');
+  const grouped=whole.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  return toPersianDigits(grouped+(fraction==='00'?'':'.'+fraction.replace(/0+$/,'')));
+};
 const normalize = x => String(x ?? '').trim().replace(/[\u06f0-\u06f9]/g, ch=>String(ch.charCodeAt(0)-0x06f0)).replace(/[\u0660-\u0669]/g,ch=>String(ch.charCodeAt(0)-0x0660)).replace(/[\u066c\u060c\s,_]/g,'').replace(/[\u066b]/g,'.');
 const parseNum = id => {const txt=normalize($(id).value); if(!txt || !/^\d+(\.\d+)?$/.test(txt)) return NaN;return Number(txt)};
 const receipts={broker:{url:null,blob:null},owner:{url:null,blob:null}};
@@ -470,7 +476,11 @@ if('serviceWorker' in navigator && window.isSecureContext) {window.addEventListe
 'use strict';
 const get = id => document.getElementById(id);
 const numFa = n => new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0}).format(Math.round(n/1000)*1000);
-const usdFa = n => new Intl.NumberFormat('fa-IR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+const usdFa = n => {
+  const [whole,fraction]=(Math.round(n*100)/100).toFixed(2).split('.');
+  const grouped=whole.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  return toFa(grouped+(fraction==='00'?'':'.'+fraction.replace(/0+$/,'')));
+};
 const toEn = s => String(s==null?'':s).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
 const toFa = s => String(s).replace(/[0-9]/g,c=>String.fromCharCode(c.charCodeAt(0)+1728));
 const cleanNum = s => toEn(s).replace(/[٬،,\s_]/g,'').replace(/٫/g,'.');
@@ -517,12 +527,12 @@ function getStamp(prefix){
   if(prefix==='sell')renderSell();else renderTransfer();
  });
 });
-function inputDigits(e){
+function inputDigits(e, dollar=false){
  const raw=e.target.value,c=cleanNum(raw).replace(/[^0-9.]/g,'');
  const dot=c.indexOf('.'),digits=dot<0?c:c.slice(0,dot+1)+c.slice(dot+1).replace(/\./g,'');
  const [whole,frac]=digits.split('.');
- const grouped=(whole||'').replace(/\B(?=(\d{3})+(?!\d))/g,'٬');
- e.target.value=toFa(grouped)+(dot>=0?'٫'+toFa(frac||''):'');
+ const grouped=(whole||'').replace(/\B(?=(\d{3})+(?!\d))/g,dollar?',':'٬');
+ e.target.value=toFa(grouped)+(dot>=0?(dollar?'.':'٫')+toFa(frac||''):'');
 }
 const one=['','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده','یازده','دوازده','سیزده','چهارده','پانزده','شانزده','هفده','هجده','نوزده'];
 const tens=['','','بیست','سی','چهل','پنجاه','شصت','هفتاد','هشتاد','نود'];
@@ -665,7 +675,7 @@ function renderSell(){
  ],stamp);
  sellTab(saleActive);
 }
-['sellUsd','sellActual','sellAnnounced'].forEach(id=>get(id).addEventListener('input',e=>{inputDigits(e);if(id!=='sellUsd')syncMoneyInputWords(id);renderSell();}));
+['sellUsd','sellActual','sellAnnounced'].forEach(id=>get(id).addEventListener('input',e=>{inputDigits(e,id==='sellUsd');if(id!=='sellUsd')syncMoneyInputWords(id);renderSell();}));
 ['sellBrokerTab','sellOwnerTab'].forEach((id,i)=>get(id).addEventListener('click',()=>sellTab(i===0?'broker':'owner')));
 function renderDelivery(){
  const required=['deliverDate','deliverTime','deliverUsd','deliverName','deliverAddress'];
@@ -686,7 +696,19 @@ function renderDelivery(){
  showImage('deliver','single',stores.deliver.single);
 }
 ['deliverDate','deliverTime','deliverName','deliverAddress'].forEach(id=>get(id).addEventListener('input',renderDelivery));
-get('deliverUsd').addEventListener('input',e=>{inputDigits(e);renderDelivery();});
+get('deliverGenerate').addEventListener('click',()=>{
+ const fields=[['deliverDate','تاریخ تحویل'],['deliverTime','ساعت تحویل'],['deliverUsd','مقدار دلار'],['deliverName','نام تحویل‌گیرنده'],['deliverAddress','نشانی تحویل']];
+ const missing=fields.filter(([id])=>!get(id).value.trim()).map(([,label])=>label);
+ renderDelivery();
+ if(missing.length){setError('deliver','برای صدور رسید این موارد را کامل کنید: '+missing.join('، ')+'.');return;}
+ if(!get('deliverReceiptSection').hidden){
+  const area=get('deliverReceiptSection');
+  if(area.scrollIntoView)area.scrollIntoView({behavior:'smooth',block:'start'});
+ }else if(!get('deliverError').textContent){
+  setError('deliver','اطلاعات واردشده معتبر نیست؛ تاریخ، ساعت و مقدار دلار را بررسی کنید.');
+ }
+});
+get('deliverUsd').addEventListener('input',e=>{inputDigits(e,true);renderDelivery();});
 let rowSeq=0;
 function addAccount(){
  if(get('transferAccounts').children.length>=12){setError('transfer','حداکثر ۱۲ حساب در هر رسید قابل درج است.');return;}
@@ -695,13 +717,16 @@ function addAccount(){
  row.innerHTML='<div class="account-head"><strong>حساب '+toFa(id)+'</strong><button type="button" class="account-remove">حذف حساب</button></div>'+
  '<div class="form-grid">'+
  '<div class="field wide"><label>نام صاحب حساب</label><div class="input-box"><input class="account-name" type="text" autocomplete="off" dir="rtl" style="text-align:right;direction:rtl"></div></div>'+
- '<div class="field wide"><label>شماره شبا</label><div class="input-box"><input class="account-iban" type="text" autocomplete="off" dir="ltr" style="text-align:left;direction:ltr" placeholder="IR"></div></div>'+
+ '<div class="field wide"><label>شماره شبا (فقط ۲۴ رقم، بدون IR)</label><div class="input-box"><input class="account-iban" type="text" inputmode="numeric" maxlength="24" autocomplete="off" dir="ltr" style="text-align:left;direction:ltr" placeholder="۲۴ رقم شماره شبا"></div></div>'+
  '<div class="field wide"><label>مبلغ اختصاص‌یافته</label><div class="input-box"><input class="account-amount" type="text" inputmode="numeric" autocomplete="off"><span class="unit">تومان</span></div><div class="account-words" aria-live="polite"></div></div>'+
  '</div>';
  get('transferAccounts').appendChild(row);
  row.querySelector('.account-remove').addEventListener('click',()=>{row.remove();updateAccountLabels();renderTransfer();});
  row.querySelector('.account-name').addEventListener('input',renderTransfer);
- row.querySelector('.account-iban').addEventListener('input',e=>{e.target.value=toEn(e.target.value).replace(/\s/g,'').toUpperCase();renderTransfer();});
+ row.querySelector('.account-iban').addEventListener('input',e=>{
+ e.target.value=toFa(toEn(e.target.value).replace(/\D/g,'').slice(0,24));
+ renderTransfer();
+});
  row.querySelector('.account-amount').addEventListener('input',e=>{inputDigits(e);renderTransfer();});
  updateAccountLabels();renderTransfer();
 }
@@ -709,15 +734,12 @@ function updateAccountLabels(){
  Array.from(get('transferAccounts').children).forEach((row,index)=>{row.querySelector('.account-head strong').textContent='حساب '+toFa(index+1);});
 }
 function validIban(iban){
- if(!/^IR\d{24}$/.test(iban))return false;
- const str=iban.slice(4)+'1827'+iban.slice(2,4);let mod=0;
- for(const c of str)mod=(mod*10+Number(c))%97;
- return mod===1;
+ return /^\d{24}$/.test(toEn(iban));
 }
 function accountList(){
  return Array.from(get('transferAccounts').children).map(row=>({
   row,name:row.querySelector('.account-name').value.trim(),
-  iban:row.querySelector('.account-iban').value.trim().toUpperCase(),
+  iban:toFa(toEn(row.querySelector('.account-iban').value).replace(/\D/g,'')),
   amount:(()=>{const t=cleanNum(row.querySelector('.account-amount').value);return /^\d+(\.\d+)?$/.test(t)?Number(t):NaN;})()
  }));
 }
@@ -733,7 +755,7 @@ function renderTransfer(){
  if(!Number.isSafeInteger(v)||v<=0||v>1e13){hide();return;}
  if(accs.length===0||accs.some(a=>!a.name||!a.iban||!Number.isSafeInteger(a.amount)||a.amount<=0)){hide();return;}
  if(accs.some(a=>a.name.length>90)){hide();setError('transfer','نام صاحب حساب بیش از حد طولانی است.');return;}
- if(accs.some(a=>!validIban(a.iban))){hide();setError('transfer','شماره شبای یکی از حساب‌ها معتبر نیست.');return;}
+ if(accs.some(a=>!validIban(a.iban))){hide();setError('transfer','شماره شبا باید دقیقاً ۲۴ رقم باشد و نیازی به وارد کردن IR نیست.');return;}
  if(allSum!==v){hide();setError('transfer','جمع مبالغ حساب‌ها باید دقیقاً برابر مبلغ کل درخواست واریز باشد. اختلاف: '+money(Math.abs(v-allSum)));return;}
  const stamp=getStamp('transfer');
  if(!stamp){hide();setError('transfer','تاریخ یا ساعت درخواست معتبر نیست.');return;}
@@ -779,6 +801,14 @@ document.addEventListener('visibilitychange',()=>{
   if(transferData&&!stampStates.transfer.manual)renderTransfer();
  }
 });
+// All typed Latin/Arabic numerals are shown as Persian digits, including dates,
+// times, bank account numbers, and numerals embedded in recipient names or addresses.
+document.addEventListener('input',event=>{
+ const el=event.target;
+ if(!el||typeof el.value!=='string')return;
+ const persian=toFa(toEn(el.value));
+ if(persian!==el.value)el.value=persian;
+},true);
 addAccount();
 renderSell();renderDelivery();renderTransfer();
 if(document.fonts&&document.fonts.load){
