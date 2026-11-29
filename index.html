@@ -79,14 +79,14 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 <body>
 <main class="wrap">
   <header class="head">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۱۹</p></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۰</p></div></div>
     <span class="offline">◉ آفلاین</span>
   </header>
 
   <nav class="operation-tabs" role="tablist" aria-label="نوع درخواست">
     <button class="operation-tab" type="button" role="tab" data-operation="buy" aria-selected="true">درخواست خرید دلار</button>
     <button class="operation-tab" type="button" role="tab" data-operation="sell" aria-selected="false">درخواست فروش دلار</button>
-    <button class="operation-tab" type="button" role="tab" data-operation="deliver" aria-selected="false">درخواست تحویل فیزیکی دلار</button>
+    <button class="operation-tab" type="button" role="tab" data-operation="deliver" aria-selected="false">درخواست تحویل دلار</button>
     <button class="operation-tab" type="button" role="tab" data-operation="transfer" aria-selected="false">درخواست واریز وجه</button>
   </nav>
   <div id="buyPanel" class="operation-panel" role="tabpanel">
@@ -173,12 +173,13 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
   </div>
   <div id="deliverPanel" class="operation-panel" role="tabpanel" hidden>
     <section class="sheet">
-      <div class="section"><h2 class="section-title">اطلاعات تحویل فیزیکی دلار</h2></div>
+      <div class="section"><h2 class="section-title">اطلاعات تحویل دلار</h2></div>
       <div class="form-grid">
         <div class="field"><label for="deliverDate">تاریخ تحویل (شمسی)</label><div class="input-box"><input id="deliverDate" type="text" placeholder="۱۴۰۵/۰۹/۰۸" autocomplete="off"></div></div>
         <div class="field"><label for="deliverTime">ساعت تحویل</label><div class="input-box"><input id="deliverTime" type="text" placeholder="۱۴:۳۰" autocomplete="off"></div></div>
         <div class="field wide"><label for="deliverUsd">مقدار دلار تحویل‌داده‌شده</label><div class="input-box"><input id="deliverUsd" type="text" inputmode="decimal" autocomplete="off"><span class="unit">دلار</span></div></div>
         <div class="field wide"><label for="deliverName">نام و نام خانوادگی تحویل‌گیرنده</label><div class="input-box"><input id="deliverName" type="text" autocomplete="off" dir="rtl" style="text-align:right;direction:rtl"></div></div>
+        <div class="field wide"><label for="deliverPhone">شماره تماس تحویل‌گیرنده</label><div class="input-box"><input id="deliverPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="off" dir="ltr" style="text-align:left;direction:ltr" aria-label="شماره تماس تحویل‌گیرنده"></div></div>
         <div class="field wide"><label for="deliverAddress">آدرس محل تحویل</label><div class="input-box"><textarea id="deliverAddress" autocomplete="off"></textarea></div></div>
       </div>
       <p class="hint">تاریخ و ساعت تحویل باید دستی وارد شوند. تاریخ و ساعت خاکستری داخل کادر فقط نمونه هستند و به‌معنای ثبت اطلاعات نیستند.</p>
@@ -678,26 +679,34 @@ function renderSell(){
 ['sellUsd','sellActual','sellAnnounced'].forEach(id=>get(id).addEventListener('input',e=>{inputDigits(e,id==='sellUsd');if(id!=='sellUsd')syncMoneyInputWords(id);renderSell();}));
 ['sellBrokerTab','sellOwnerTab'].forEach((id,i)=>get(id).addEventListener('click',()=>sellTab(i===0?'broker':'owner')));
 function renderDelivery(){
- const required=['deliverDate','deliverTime','deliverUsd','deliverName','deliverAddress'];
+ const required=['deliverDate','deliverTime','deliverUsd','deliverName','deliverPhone','deliverAddress'];
  setError('deliver','');
  const hide=()=>{deliveryData=null;stores.deliver.single=null;get('deliverReceiptSection').hidden=true;};
  if(required.every(id=>!get(id).value.trim())){hide();return;}
- const amount=parsed('deliverUsd'),stamp=getStamp('deliver'),name=get('deliverName').value.trim(),address=get('deliverAddress').value.trim();
- if(!get('deliverUsd').value.trim()||!name||!address||!get('deliverDate').value.trim()||!get('deliverTime').value.trim()){hide();return;}
+ const amount=parsed('deliverUsd'),stamp=getStamp('deliver'),name=get('deliverName').value.trim(),phone=get('deliverPhone').value.trim(),address=get('deliverAddress').value.trim();
+ if(!get('deliverUsd').value.trim()||!name||!phone||!address||!get('deliverDate').value.trim()||!get('deliverTime').value.trim()){hide();return;}
  if(!Number.isFinite(amount)||amount<=0||Math.abs(amount*100-Math.round(amount*100))>0.000001){hide();setError('deliver','مقدار دلار باید مثبت و حداکثر دارای دو رقم اعشار باشد.');return;}
  if(!stamp){hide();setError('deliver','تاریخ یا ساعت تحویل معتبر نیست.');return;}
+ if(!/^\+?[۰-۹]{7,15}$/.test(phone)){hide();setError('deliver','شماره تماس تحویل‌گیرنده باید بین ۷ تا ۱۵ رقم باشد.');return;}
  if(name.length>100||address.length>250){hide();setError('deliver','نام یا نشانی بیش از حد طولانی است.');return;}
- deliveryData={stamp,amount,name,address};
+ deliveryData={stamp,amount,name,phone,address};
  stores.deliver.single=drawCanvas('رسید تحویل دلار',[
   ['مقدار دلار تحویل‌داده‌شده',usd(amount)],
   ['نام و نام خانوادگی تحویل‌گیرنده',name],
+  ['شماره تماس تحویل‌گیرنده',phone],
   ['آدرس محل تحویل',address]
  ],stamp,'احراز هویت تحویل‌گیرنده ضروری است.');
  showImage('deliver','single',stores.deliver.single);
 }
 ['deliverDate','deliverTime','deliverName','deliverAddress'].forEach(id=>get(id).addEventListener('input',renderDelivery));
+get('deliverPhone').addEventListener('input',event=>{
+ const input=event.target;
+ const raw=toEn(input.value);
+ input.value=toFa((raw.startsWith('+')?'+':'')+raw.replace(/\D/g,'').slice(0,15));
+ renderDelivery();
+});
 get('deliverGenerate').addEventListener('click',()=>{
- const fields=[['deliverDate','تاریخ تحویل'],['deliverTime','ساعت تحویل'],['deliverUsd','مقدار دلار'],['deliverName','نام تحویل‌گیرنده'],['deliverAddress','نشانی تحویل']];
+ const fields=[['deliverDate','تاریخ تحویل'],['deliverTime','ساعت تحویل'],['deliverUsd','مقدار دلار'],['deliverName','نام تحویل‌گیرنده'],['deliverPhone','شماره تماس تحویل‌گیرنده'],['deliverAddress','نشانی تحویل']];
  const missing=fields.filter(([id])=>!get(id).value.trim()).map(([,label])=>label);
  renderDelivery();
  if(missing.length){setError('deliver','برای صدور رسید این موارد را کامل کنید: '+missing.join('، ')+'.');return;}
