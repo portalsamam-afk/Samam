@@ -6,7 +6,7 @@
 در مخزن، به **Settings → Pages** بروید. زیر **Build and deployment** گزینه **Deploy from a branch** را انتخاب کنید. شاخه **main** و پوشه **/(root)** را انتخاب و **Save** کنید.
 
 نشانی برنامه پس از فعال‌شدن GitHub Pages:
-https://rezarahmanipanah.github.io/samam-dollar-order/
+https://portalsamam-afk.github.io/Samam/
 
 ## نصب روی آیفون
 نشانی بالا را در **Safari** باز کنید. سپس از **Share → Add to Home Screen → Add** استفاده کنید. بعد از اجرای اولیه و ذخیره فایل‌ها، قابلیت محاسبه و تولید رسید بدون اینترنت نیز کار می‌کند.
