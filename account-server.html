@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#102849">
+<title>اطلاعات حساب جهت واریز | سمام</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(145deg,#eaf2fc,#f7f9fd);font-family:Tahoma,Arial,sans-serif;color:#102849;display:flex;align-items:center;justify-content:center;padding:20px}
+main{width:100%;max-width:490px;background:#fff;border:1px solid #dfebf7;border-radius:25px;padding:25px 20px;box-shadow:0 12px 32px #24466a14}
+h1{font-size:21px;margin:0 0 7px;font-weight:900}p{line-height:1.9;font-size:13px;color:#62768d;margin:9px 0}
+.brand{font-size:12px;color:#145dae;font-weight:800;margin-bottom:12px}
+.field{background:#f2f7ff;border:1px solid #e0e9f4;border-radius:14px;padding:16px;margin-top:14px}
+.label{font-size:12px;color:#506986;display:block;margin-bottom:9px}.value{font-size:18px;font-weight:800;word-break:break-word}
+.iban{font-size:20px;text-align:center;direction:ltr;font-variant-numeric:tabular-nums;letter-spacing:.5px;overflow-wrap:anywhere}
+button{border:0;border-radius:12px;min-height:43px;width:100%;background:#102849;color:#fff;font:800 13px Tahoma,Arial,sans-serif;margin-top:12px}
+#status{padding:10px 0;font-size:14px;font-weight:800;line-height:1.8}
+#info{margin-top:15px}#copyState{font-size:12px;color:#165c9a}
+.note{font-size:11px;color:#6b7b90;border-top:1px solid #e0e8f4;margin-top:19px;padding-top:13px}
+</style></head>
+<body><main><div class="brand">سمام | اطلاعات حساب</div><h1>اطلاعات حساب جهت واریز</h1>
+<p id="status" role="status">در حال بررسی اعتبار لینک...</p>
+<section id="info" hidden>
+ <div class="field"><span class="label">نام صاحب حساب</span><div class="value" id="accountName"></div></div>
+ <div class="field"><span class="label">شماره شبا (بدون IR)</span><div class="value iban" id="accountIban" dir="ltr"></div>
+ <button id="copyIban" type="button">کپی شماره شبا</button><div id="copyState" aria-live="polite"></div></div>
+ <p class="note">قبل از پرداخت، نام صاحب حساب را با اطلاعات نمایش‌داده‌شده در برنامه بانکی تطبیق دهید. صحت یا مالکیت حساب صرفاً با مشاهده این صفحه تأیید نمی‌شود.</p>
+</section>
+</main>
+<script>
+(async()=>{
+ 'use strict';
+ const endpoint='https://jiwsmwlfyczuknfabaru.supabase.co/functions/v1/samam-account-links';
+ const $=id=>document.getElementById(id);
+ const status=$('status'),info=$('info');
+ const deny=message=>{info.hidden=true;status.hidden=false;status.textContent=message};
+ const toFa=x=>String(x).replace(/[0-9]/g,c=>String.fromCharCode(c.charCodeAt(0)+1728));
+ const token=window.location.hash.slice(1);
+ if(!/^[A-Za-z0-9_-]{43}$/.test(token)){
+  deny('لینک معرفی حساب نامعتبر است یا دیگر در دسترس نیست.');return;
+ }
+ let checking=false;
+ async function checkLink(){
+  if(checking)return;
+  checking=true;
+  try{
+   const response=await fetch(endpoint,{
+    method:'POST',mode:'cors',cache:'no-store',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'resolve',token})
+   });
+   if(!response.ok){
+    if(response.status===410)deny('اعتبار ۲۴ ساعته این لینک پایان یافته یا لینک معتبر نیست. اطلاعات حساب دیگر نمایش داده نمی‌شود.');
+    else deny('در حال حاضر امکان تأیید اعتبار لینک وجود ندارد. اتصال اینترنت را بررسی کنید.');
+    return;
+   }
+   const data=await response.json();
+   if(typeof data.name!=='string'||typeof data.iban!=='string'||!/^[0-9]{24}$/.test(data.iban)||!Number.isFinite(Date.parse(data.expiresAt))){
+    deny('اطلاعات حساب معتبر نیست.');return;
+   }
+   $('accountName').textContent=data.name;
+   $('accountIban').textContent=toFa(data.iban);
+   info.hidden=false;status.hidden=true;
+  }catch(_){deny('در حال حاضر امکان تأیید اعتبار لینک وجود ندارد. اتصال اینترنت را بررسی کنید.');}
+  finally{checking=false;}
+ }
+ $('copyIban').addEventListener('click',async()=>{
+  if(info.hidden)return;
+  try{
+   const ascii=$('accountIban').textContent.replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776));
+   await navigator.clipboard.writeText(ascii);
+   $('copyState').textContent='شماره شبا کپی شد.';
+  }catch(_){$('copyState').textContent='برای کپی، شماره را لمس و انتخاب کنید.';}
+ });
+ await checkLink();
+ setInterval(()=>{if(!document.hidden)checkLink();},30000);
+ window.addEventListener('focus',checkLink);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkLink();});
+})();
+</script></body></html>

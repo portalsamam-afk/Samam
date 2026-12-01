@@ -84,7 +84,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 <body>
 <main class="wrap">
   <header class="head">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۳</p></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۴</p></div></div>
     <span class="offline">◉ آفلاین</span>
   </header>
 
@@ -245,7 +245,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
       <p class="op-note">لینک فقط نام صاحب حساب و شماره شبا را نمایش می‌دهد. مهلت مشاهده: ۲۴ ساعت از زمان ایجاد لینک.</p>
       <div id="linkError" class="error" role="alert"></div>
       <button id="linkGenerate" class="primary op-generate" type="button">ایجاد لینک ۲۴ ساعته</button>
-      <p class="op-note">این قابلیت به اینترنت نیاز دارد. انقضا در صفحه مشاهده بررسی می‌شود؛ جلوگیری قطعی از بازیابی یا دست‌کاری لینک به سرویس سروری اختصاصی نیاز دارد.</p>
+      <p class="op-note">ساخت و مشاهده لینک به اینترنت نیاز دارد. سرور پس از ۲۴ ساعت دیگر اطلاعات را ارائه نمی‌کند؛ بااین‌حال دریافت‌کننده ممکن است پیش از انقضا اطلاعات را ذخیره کند.</p>
       <section id="linkResult" class="account-link-info" aria-live="polite" hidden>
         <label for="linkOutput">لینک آماده ارسال</label>
         <input id="linkOutput" class="account-share-link" type="text" readonly dir="ltr" aria-label="لینک معرفی حساب" autocomplete="off">
@@ -848,8 +848,8 @@ document.addEventListener('input',event=>{
  if(persian!==el.value)el.value=persian;
 },true);
 
- // A static encrypted URL provides convenient, not irrevocable, 24-hour expiry.
- // Server-stored tokens and backend expiry enforcement would be needed for revocation.
+ // This feature uses server-side opaque tokens, not client-side time checks.
+ const accountLinkAPI="https://jiwsmwlfyczuknfabaru.supabase.co/functions/v1/samam-account-links";
  let issuedAccountLink='';
  function clearAccountLink(){
   issuedAccountLink='';get('linkResult').hidden=true;get('linkOutput').value='';
@@ -860,20 +860,6 @@ document.addEventListener('input',event=>{
   e.target.value=toFa(toEn(e.target.value).replace(/\D/g,'').slice(0,24));
   clearAccountLink();
  });
- function web64(bytes){
-  let s='';for(const n of bytes)s+=String.fromCharCode(n);
-  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
- }
- async function accountServerTime(){
-  const url=new URL('./account.html',window.location.href);
-  url.searchParams.set('_',String(Date.now()));
-  const response=await fetch(url.href,{method:'HEAD',cache:'no-store'});
-  if(!response.ok)throw Error('عدم دسترسی به صفحه معرفی حساب');
-  const date=response.headers.get('Date');
-  const serverNow=date?Date.parse(date):NaN;
-  if(!Number.isFinite(serverNow))throw Error('ساعت سرور قابل بررسی نیست');
-  return serverNow;
- }
  get('linkGenerate').addEventListener('click',async ()=>{
   clearAccountLink();get('linkError').textContent='';get('linkError').classList.remove('show');
   const name=get('linkAccountName').value.trim(),iban=toEn(get('linkIban').value).replace(/\D/g,'');
@@ -883,21 +869,24 @@ document.addEventListener('input',event=>{
   }
   const button=get('linkGenerate');button.disabled=true;button.textContent='در حال ساخت لینک...';
   try{
-   if(!window.crypto?.subtle||!window.crypto.getRandomValues)throw Error('مرورگر از رمزنگاری امن پشتیبانی نمی‌کند');
-   const now=await accountServerTime();
-   const payload={v:1,name,iban,issuedAt:now,expiresAt:now+86400000};
-   const keyBytes=window.crypto.getRandomValues(new Uint8Array(32));
-   const iv=window.crypto.getRandomValues(new Uint8Array(12));
-   const key=await window.crypto.subtle.importKey('raw',keyBytes,{name:'AES-GCM'},false,['encrypt']);
-   const ciphertext=new Uint8Array(await window.crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(payload))));
-   const url=new URL('./account.html',window.location.href);
-   url.hash=web64(iv)+'.'+web64(keyBytes)+'.'+web64(ciphertext);
+   const response=await fetch(accountLinkAPI,{
+    method:'POST',mode:'cors',cache:'no-store',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'create',name,iban})
+   });
+   const result=await response.json();
+   if(!response.ok||!/^[A-Za-z0-9_-]{43}$/.test(result.token||'')){
+    if(response.status===429)throw Error('سقف صدور لینک‌های امروز تکمیل شده است.');
+    throw Error('سرور امکان صدور لینک را ندارد.');
+   }
+   const url=new URL('./account-server.html',window.location.href);
+   url.hash=result.token;
    issuedAccountLink=url.href;
    get('linkOutput').value=issuedAccountLink;
-   get('linkExpires').textContent='اعتبار این لینک تا ۲۴ ساعت پس از ایجاد است. دریافت‌کننده می‌تواند اطلاعات را ذخیره کند.';
+   get('linkExpires').textContent='پس از ۲۴ ساعت، سرور دیگر اطلاعات حساب این لینک را ارائه نمی‌کند. دریافت‌کننده می‌تواند پیش از انقضا اطلاعات را ذخیره کند.';
    get('linkResult').hidden=false;
   }catch(error){
-   get('linkError').textContent='امکان ایجاد لینک فراهم نشد. اینترنت و دسترسی به زمان سرور را بررسی کنید. '+(error.message||'');
+   get('linkError').textContent='ایجاد لینک انجام نشد. اینترنت و اتصال به سرور را بررسی کنید. '+(error.message||'');
    get('linkError').classList.add('show');
   }finally{button.disabled=false;button.textContent='ایجاد لینک ۲۴ ساعته';}
  });
