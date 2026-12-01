@@ -70,9 +70,6 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 .op-note{font-size:11px;line-height:1.8;color:#6a7890;margin:10px 0 0}
 .op-add{margin-top:11px;display:block;width:100%;background:#e7f1fe;color:#155caa;min-height:43px}
 .op-generate{display:block;width:100%;margin-top:14px}
-.iban-paste-button{min-height:34px;flex-shrink:0;padding:6px 9px;border-radius:9px;font-size:11px;background:#e5f0ff;color:#18549a;white-space:nowrap;box-shadow:none}
-.iban-paste-status{font-size:11px;line-height:1.75;color:#396a93;min-height:0;margin-top:3px}
-.iban-paste-button:focus-visible{outline:2px solid #18549a;outline-offset:2px}
 .op-amount-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12px;gap:8px}
 .op-amount-row strong{font-size:15px;color:#1657a4}
 .op-stamp{margin-top:14px}
@@ -87,7 +84,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 <body>
 <main class="wrap">
   <header class="head">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۵</p></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۶</p></div></div>
     <span class="offline">◉ آفلاین</span>
   </header>
 
@@ -243,7 +240,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
       <div class="section"><h2 class="section-title">ایجاد لینک معرفی حساب</h2></div>
       <div class="form-grid">
         <div class="field wide"><label for="linkAccountName">نام صاحب حساب</label><div class="input-box"><input id="linkAccountName" type="text" maxlength="100" autocomplete="off" dir="rtl" style="text-align:right;direction:rtl" placeholder="نام کامل صاحب حساب"></div></div>
-        <div class="field wide"><label for="linkIban">شماره شبا (۲۴ رقم بدون IR)</label><div class="input-box"><input id="linkIban" type="text" inputmode="numeric" autocomplete="off" dir="ltr" style="text-align:left;direction:ltr" placeholder="۲۴ رقم شماره شبا"><button id="linkIbanPaste" class="iban-paste-button" type="button" aria-label="چسباندن شماره شبا از حافظه گوشی">چسباندن شبا</button></div><div id="linkIbanPasteStatus" class="iban-paste-status" role="status" aria-live="polite"></div></div>
+        <div class="field wide"><label for="linkIban">شماره شبا (۲۴ رقم بدون IR)</label><div class="input-box"><input id="linkIban" type="text" inputmode="numeric" autocomplete="off" dir="ltr" style="text-align:left;direction:ltr" placeholder="۲۴ رقم شماره شبا"></div></div>
       </div>
       <p class="op-note">لینک فقط نام صاحب حساب و شماره شبا را نمایش می‌دهد. مهلت مشاهده: ۲۴ ساعت از زمان ایجاد لینک.</p>
       <div id="linkError" class="error" role="alert"></div>
@@ -754,37 +751,19 @@ get('deliverUsd').addEventListener('input',e=>{inputDigits(e,true);renderDeliver
 function normalizePastedIban(raw){
  return toFa(toEn(raw).replace(/\D/g,'').slice(0,24));
 }
-function installIbanPaste(input,button,status,onUpdate){
- const insert=raw=>{
-  const digits=toEn(raw).replace(/\D/g,'');
-  input.value=toFa(digits.slice(0,24));
-  onUpdate();
-  status.textContent=digits.length===24
-   ?'شماره شبای ۲۴رقمی چسبانده شد.'
-   :(digits.length===0?'متن کپی‌شده شماره شبا ندارد.':'شماره شبا باید دقیقاً ۲۴ رقم باشد؛ تعداد ارقام موجود: '+toFa(digits.length));
- };
+function installIbanInput(input,onUpdate){
  input.addEventListener('input',()=>{
   const normalized=normalizePastedIban(input.value);
   if(normalized!==input.value)input.value=normalized;
-  status.textContent='';
   onUpdate();
  });
- // Native iPhone Paste also works, including when source text starts with IR.
+ // Retain native iOS long-press Paste; normalize IR prefix, separators and Persian numerals.
  input.addEventListener('paste',event=>{
   const pasted=event.clipboardData?.getData('text');
   if(typeof pasted!=='string'||!pasted)return;
   event.preventDefault();
-  insert(pasted);
- });
- button.addEventListener('click',async ()=>{
-  try{
-   if(typeof navigator.clipboard?.readText!=='function')throw new Error('clipboard unavailable');
-   const pasted=await navigator.clipboard.readText();
-   insert(pasted);
-  }catch(_){
-   input.focus();
-   status.textContent='برای چسباندن، کادر شماره شبا را لمس طولانی کنید و گزینه Paste (جای‌گذاری) را بزنید.';
-  }
+  input.value=normalizePastedIban(pasted);
+  onUpdate();
  });
 }
 let rowSeq=0;
@@ -795,13 +774,13 @@ function addAccount(){
  row.innerHTML='<div class="account-head"><strong>حساب '+toFa(id)+'</strong><button type="button" class="account-remove">حذف حساب</button></div>'+
  '<div class="form-grid">'+
  '<div class="field wide"><label>نام صاحب حساب</label><div class="input-box"><input class="account-name" type="text" autocomplete="off" dir="rtl" style="text-align:right;direction:rtl"></div></div>'+
- '<div class="field wide"><label>شماره شبا (فقط ۲۴ رقم، بدون IR)</label><div class="input-box"><input class="account-iban" type="text" inputmode="numeric" autocomplete="off" dir="ltr" style="text-align:left;direction:ltr" placeholder="۲۴ رقم شماره شبا"><button class="iban-paste-button" type="button" aria-label="چسباندن شماره شبا از حافظه گوشی">چسباندن شبا</button></div><div class="iban-paste-status" role="status" aria-live="polite"></div></div>'+
+ '<div class="field wide"><label>شماره شبا (فقط ۲۴ رقم، بدون IR)</label><div class="input-box"><input class="account-iban" type="text" inputmode="numeric" autocomplete="off" dir="ltr" style="text-align:left;direction:ltr" placeholder="۲۴ رقم شماره شبا"></div></div>'+
  '<div class="field wide"><label>مبلغ اختصاص‌یافته</label><div class="input-box"><input class="account-amount" type="text" inputmode="numeric" autocomplete="off"><span class="unit">تومان</span></div><div class="account-words" aria-live="polite"></div></div>'+
  '</div>';
  get('transferAccounts').appendChild(row);
  row.querySelector('.account-remove').addEventListener('click',()=>{row.remove();updateAccountLabels();renderTransfer();});
  row.querySelector('.account-name').addEventListener('input',renderTransfer);
- installIbanPaste(row.querySelector('.account-iban'),row.querySelector('.iban-paste-button'),row.querySelector('.iban-paste-status'),renderTransfer);
+ installIbanInput(row.querySelector('.account-iban'),renderTransfer);
  row.querySelector('.account-amount').addEventListener('input',e=>{inputDigits(e);renderTransfer();});
  updateAccountLabels();renderTransfer();
 }
@@ -893,7 +872,7 @@ document.addEventListener('input',event=>{
   get('linkCopyStatus').textContent='';
  }
  get('linkAccountName').addEventListener('input',clearAccountLink);
- installIbanPaste(get('linkIban'),get('linkIbanPaste'),get('linkIbanPasteStatus'),clearAccountLink);
+ installIbanInput(get('linkIban'),clearAccountLink);
  get('linkGenerate').addEventListener('click',async ()=>{
   clearAccountLink();get('linkError').textContent='';get('linkError').classList.remove('show');
   const name=get('linkAccountName').value.trim(),iban=toEn(get('linkIban').value).replace(/\D/g,'');
