@@ -84,7 +84,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 <body>
 <main class="wrap">
   <header class="head">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۷</p></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۸</p></div></div>
     <span class="offline">◉ آفلاین</span>
   </header>
 
@@ -892,7 +892,7 @@ document.addEventListener('input',event=>{
     if(response.status===429)throw Error('سقف صدور لینک‌های امروز تکمیل شده است.');
     throw Error('سرور امکان صدور لینک را ندارد.');
    }
-   const url=new URL('./a/',window.location.href);
+   const url=new URL('./s/',window.location.href);
    url.hash=result.token;
    issuedAccountLink=url.href;
    get('linkOutput').value=issuedAccountLink;
@@ -914,7 +914,7 @@ document.addEventListener('input',event=>{
  get('linkCopy').addEventListener('click',copyAccountLink);
  get('linkShare').addEventListener('click',async ()=>{
   if(!issuedAccountLink)return;
-  if(navigator.share){try{await navigator.share({title:'اطلاعات حساب برای واریز',url:issuedAccountLink});return;}catch(err){if(err.name==='AbortError')return;}}
+  if(navigator.share){try{await navigator.share({title:'درگاه سمام',url:issuedAccountLink});return;}catch(err){if(err.name==='AbortError')return;}}
   await copyAccountLink();
  });
 addAccount();
