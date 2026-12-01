@@ -84,7 +84,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 <body>
 <main class="wrap">
   <header class="head">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۶</p></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۷</p></div></div>
     <span class="offline">◉ آفلاین</span>
   </header>
 
@@ -888,11 +888,11 @@ document.addEventListener('input',event=>{
     body:JSON.stringify({action:'create',name,iban})
    });
    const result=await response.json();
-   if(!response.ok||!/^[A-Za-z0-9_-]{43}$/.test(result.token||'')){
+   if(!response.ok||!/^(?:[A-Za-z0-9_-]{22}|[A-Za-z0-9_-]{43})$/.test(result.token||'')){
     if(response.status===429)throw Error('سقف صدور لینک‌های امروز تکمیل شده است.');
     throw Error('سرور امکان صدور لینک را ندارد.');
    }
-   const url=new URL('./account-server.html',window.location.href);
+   const url=new URL('./a/',window.location.href);
    url.hash=result.token;
    issuedAccountLink=url.href;
    get('linkOutput').value=issuedAccountLink;
