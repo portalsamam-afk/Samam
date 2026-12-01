@@ -54,7 +54,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 @media (max-width:360px) {.wrap {padding:10px 9px 23px}.sheet {padding:13px 12px}.form-grid{gap:10px 8px}input {font-size:14px}.field label{font-size:11px}.unit{font-size:10px}}
 @media (prefers-reduced-motion:reduce) {.input-box{transition:none}}
 
-/* Four independent workflows; existing buy form/receipt styles remain intact. */
+/* Independent workflows; existing buy form/receipt styles remain intact. */
 .operation-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
 .operation-tab{min-height:49px;padding:11px 5px;background:white;color:#3a587b;border:1px solid #c8d8eb;border-radius:13px;box-shadow:0 5px 13px #123c6b0b;font-size:12px}
 .operation-tab[aria-selected="true"]{background:#102849;color:#fff;border-color:#102849}
@@ -73,13 +73,18 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 .op-amount-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12px;gap:8px}
 .op-amount-row strong{font-size:15px;color:#1657a4}
 .op-stamp{margin-top:14px}
-@media (min-width:440px){.operation-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.operation-tab{min-height:62px}}
+@media (min-width:440px){.operation-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.operation-tab{min-height:62px;font-size:11px}}
+@media (max-width:439px){.operation-tab[data-operation="account"]{grid-column:span 2}}
+.account-share-link{width:100%;font-size:12px;padding:12px;min-height:48px;background:#f7faff;border:1px solid #d5e3f2;border-radius:12px;direction:ltr;text-align:left;color:#183d6c}
+.account-link-info{border:1px solid #cfe0f5;border-radius:14px;background:#f1f7ff;margin-top:16px;padding:13px}
+.account-link-info .actions{margin-top:11px}
+.account-link-info .op-note{margin-top:8px}
 </style>
 </head>
 <body>
 <main class="wrap">
   <header class="head">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۲</p></div></div>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">$</span><div><h1>درخواست‌های ارزی و ریالی</h1><p class="sub">محاسبه سریع و دو رسید مستقل · سمام · نسخه ۲۳</p></div></div>
     <span class="offline">◉ آفلاین</span>
   </header>
 
@@ -88,6 +93,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
     <button class="operation-tab" type="button" role="tab" data-operation="sell" aria-selected="false">درخواست فروش دلار</button>
     <button class="operation-tab" type="button" role="tab" data-operation="deliver" aria-selected="false">درخواست تحویل دلار</button>
     <button class="operation-tab" type="button" role="tab" data-operation="transfer" aria-selected="false">درخواست واریز وجه</button>
+    <button class="operation-tab" type="button" role="tab" data-operation="account" aria-selected="false">معرفی حساب</button>
   </nav>
   <div id="buyPanel" class="operation-panel" role="tabpanel">
   <section class="sheet" aria-labelledby="form-title">
@@ -227,6 +233,29 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
         <button id="transferShare" class="primary" type="button">↗ اشتراک رسید</button>
         <button id="transferSave" class="secondary" type="button">↓ ذخیره رسید</button>
       </div>
+    </section>
+  </div>
+  <div id="accountPanel" class="operation-panel" role="tabpanel" hidden>
+    <section class="sheet">
+      <div class="section"><h2 class="section-title">ایجاد لینک معرفی حساب</h2></div>
+      <div class="form-grid">
+        <div class="field wide"><label for="linkAccountName">نام صاحب حساب</label><div class="input-box"><input id="linkAccountName" type="text" maxlength="100" autocomplete="off" dir="rtl" style="text-align:right;direction:rtl" placeholder="نام کامل صاحب حساب"></div></div>
+        <div class="field wide"><label for="linkIban">شماره شبا (۲۴ رقم بدون IR)</label><div class="input-box"><input id="linkIban" type="text" inputmode="numeric" maxlength="24" autocomplete="off" dir="ltr" style="text-align:left;direction:ltr" placeholder="۲۴ رقم شماره شبا"></div></div>
+      </div>
+      <p class="op-note">لینک فقط نام صاحب حساب و شماره شبا را نمایش می‌دهد. مهلت مشاهده: ۲۴ ساعت از زمان ایجاد لینک.</p>
+      <div id="linkError" class="error" role="alert"></div>
+      <button id="linkGenerate" class="primary op-generate" type="button">ایجاد لینک ۲۴ ساعته</button>
+      <p class="op-note">این قابلیت به اینترنت نیاز دارد. انقضا در صفحه مشاهده بررسی می‌شود؛ جلوگیری قطعی از بازیابی یا دست‌کاری لینک به سرویس سروری اختصاصی نیاز دارد.</p>
+      <section id="linkResult" class="account-link-info" aria-live="polite" hidden>
+        <label for="linkOutput">لینک آماده ارسال</label>
+        <input id="linkOutput" class="account-share-link" type="text" readonly dir="ltr" aria-label="لینک معرفی حساب" autocomplete="off">
+        <div class="actions">
+          <button id="linkCopy" class="secondary" type="button">کپی لینک</button>
+          <button id="linkShare" class="primary" type="button">اشتراک‌گذاری لینک</button>
+        </div>
+        <p id="linkExpires" class="op-note"></p>
+        <p id="linkCopyStatus" class="op-note" aria-live="polite"></p>
+      </section>
     </section>
   </div>
 </main>
@@ -800,7 +829,7 @@ async function saveOrShare(prefix,kind,share){
 document.querySelectorAll('.operation-tab').forEach(button=>button.addEventListener('click',()=>{
  const target=button.dataset.operation;
  document.querySelectorAll('.operation-tab').forEach(b=>b.setAttribute('aria-selected',String(b===button)));
- for(const key of ['buy','sell','deliver','transfer'])get(key+'Panel').hidden=key!==target;
+ for(const key of ['buy','sell','deliver','transfer','account'])get(key+'Panel').hidden=key!==target;
  if(target==='sell'&&sellData&&!stampStates.sell.manual)renderSell();
  if(target==='transfer'&&transferData&&!stampStates.transfer.manual)renderTransfer();
 }));
@@ -818,6 +847,74 @@ document.addEventListener('input',event=>{
  const persian=toFa(toEn(el.value));
  if(persian!==el.value)el.value=persian;
 },true);
+
+ // A static encrypted URL provides convenient, not irrevocable, 24-hour expiry.
+ // Server-stored tokens and backend expiry enforcement would be needed for revocation.
+ let issuedAccountLink='';
+ function clearAccountLink(){
+  issuedAccountLink='';get('linkResult').hidden=true;get('linkOutput').value='';
+  get('linkCopyStatus').textContent='';
+ }
+ get('linkAccountName').addEventListener('input',clearAccountLink);
+ get('linkIban').addEventListener('input',e=>{
+  e.target.value=toFa(toEn(e.target.value).replace(/\D/g,'').slice(0,24));
+  clearAccountLink();
+ });
+ function web64(bytes){
+  let s='';for(const n of bytes)s+=String.fromCharCode(n);
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ }
+ async function accountServerTime(){
+  const url=new URL('./account.html',window.location.href);
+  url.searchParams.set('_',String(Date.now()));
+  const response=await fetch(url.href,{method:'HEAD',cache:'no-store'});
+  if(!response.ok)throw Error('عدم دسترسی به صفحه معرفی حساب');
+  const date=response.headers.get('Date');
+  const serverNow=date?Date.parse(date):NaN;
+  if(!Number.isFinite(serverNow))throw Error('ساعت سرور قابل بررسی نیست');
+  return serverNow;
+ }
+ get('linkGenerate').addEventListener('click',async ()=>{
+  clearAccountLink();get('linkError').textContent='';get('linkError').classList.remove('show');
+  const name=get('linkAccountName').value.trim(),iban=toEn(get('linkIban').value).replace(/\D/g,'');
+  if(!name||name.length>100||!/^[0-9]{24}$/.test(iban)){
+   get('linkError').textContent='نام صاحب حساب و شماره شبای دقیقاً ۲۴رقمی را وارد کنید.';
+   get('linkError').classList.add('show');return;
+  }
+  const button=get('linkGenerate');button.disabled=true;button.textContent='در حال ساخت لینک...';
+  try{
+   if(!window.crypto?.subtle||!window.crypto.getRandomValues)throw Error('مرورگر از رمزنگاری امن پشتیبانی نمی‌کند');
+   const now=await accountServerTime();
+   const payload={v:1,name,iban,issuedAt:now,expiresAt:now+86400000};
+   const keyBytes=window.crypto.getRandomValues(new Uint8Array(32));
+   const iv=window.crypto.getRandomValues(new Uint8Array(12));
+   const key=await window.crypto.subtle.importKey('raw',keyBytes,{name:'AES-GCM'},false,['encrypt']);
+   const ciphertext=new Uint8Array(await window.crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(payload))));
+   const url=new URL('./account.html',window.location.href);
+   url.hash=web64(iv)+'.'+web64(keyBytes)+'.'+web64(ciphertext);
+   issuedAccountLink=url.href;
+   get('linkOutput').value=issuedAccountLink;
+   get('linkExpires').textContent='اعتبار این لینک تا ۲۴ ساعت پس از ایجاد است. دریافت‌کننده می‌تواند اطلاعات را ذخیره کند.';
+   get('linkResult').hidden=false;
+  }catch(error){
+   get('linkError').textContent='امکان ایجاد لینک فراهم نشد. اینترنت و دسترسی به زمان سرور را بررسی کنید. '+(error.message||'');
+   get('linkError').classList.add('show');
+  }finally{button.disabled=false;button.textContent='ایجاد لینک ۲۴ ساعته';}
+ });
+ async function copyAccountLink(){
+  if(!issuedAccountLink)return;
+  try{
+   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(issuedAccountLink);
+   else{get('linkOutput').focus();get('linkOutput').select();if(!document.execCommand?.('copy'))throw Error('Clipboard unavailable');}
+   get('linkCopyStatus').textContent='لینک کپی شد.';
+  }catch(_){get('linkOutput').focus();get('linkOutput').select();get('linkCopyStatus').textContent='لینک انتخاب شد؛ آن را به‌صورت دستی کپی کنید.';}
+ }
+ get('linkCopy').addEventListener('click',copyAccountLink);
+ get('linkShare').addEventListener('click',async ()=>{
+  if(!issuedAccountLink)return;
+  if(navigator.share){try{await navigator.share({title:'اطلاعات حساب برای واریز',url:issuedAccountLink});return;}catch(err){if(err.name==='AbortError')return;}}
+  await copyAccountLink();
+ });
 addAccount();
 renderSell();renderDelivery();renderTransfer();
 if(document.fonts&&document.fonts.load){

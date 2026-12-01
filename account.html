@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#102849">
+<title>اطلاعات حساب جهت واریز | سمام</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(145deg,#eaf2fc,#f7f9fd);font-family:Tahoma,Arial,sans-serif;color:#102849;display:flex;align-items:center;justify-content:center;padding:20px}
+main{width:100%;max-width:490px;background:#fff;border:1px solid #dfebf7;border-radius:25px;padding:25px 20px;box-shadow:0 12px 32px #24466a14}
+h1{font-size:21px;margin:0 0 7px;font-weight:900}p{line-height:1.9;font-size:13px;color:#62768d;margin:9px 0}
+.brand{font-size:12px;color:#145dae;font-weight:800;margin-bottom:12px}
+.field{background:#f2f7ff;border:1px solid #e0e9f4;border-radius:14px;padding:16px;margin-top:14px}
+.label{font-size:12px;color:#506986;display:block;margin-bottom:9px}.value{font-size:18px;font-weight:800;word-break:break-word}
+.iban{font-size:20px;text-align:center;direction:ltr;font-variant-numeric:tabular-nums;letter-spacing:.5px;overflow-wrap:anywhere}
+button{border:0;border-radius:12px;min-height:43px;width:100%;background:#102849;color:#fff;font:800 13px Tahoma,Arial,sans-serif;margin-top:12px}
+#status{padding:10px 0;font-size:14px;font-weight:800;line-height:1.8}
+#info{margin-top:15px}#copyState{font-size:12px;color:#165c9a}
+.note{font-size:11px;color:#6b7b90;border-top:1px solid #e0e8f4;margin-top:19px;padding-top:13px}
+</style></head>
+<body><main><div class="brand">سمام | اطلاعات حساب</div><h1>اطلاعات حساب جهت واریز</h1>
+<p id="status" role="status">در حال بررسی اعتبار لینک...</p>
+<section id="info" hidden>
+ <div class="field"><span class="label">نام صاحب حساب</span><div class="value" id="accountName"></div></div>
+ <div class="field"><span class="label">شماره شبا (بدون IR)</span><div class="value iban" id="accountIban" dir="ltr"></div>
+ <button id="copyIban" type="button">کپی شماره شبا</button><div id="copyState" aria-live="polite"></div></div>
+ <p class="note">قبل از پرداخت، نام صاحب حساب را با اطلاعات نمایش‌داده‌شده در برنامه بانکی تطبیق دهید. صحت یا مالکیت حساب صرفاً با مشاهده این صفحه تأیید نمی‌شود.</p>
+</section>
+</main>
+<script>
+(async()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const status=$('status'),info=$('info');
+ const deny=message=>{info.hidden=true;status.hidden=false;status.textContent=message};
+ const toFa=x=>String(x).replace(/[0-9]/g,c=>String.fromCharCode(c.charCodeAt(0)+1728));
+ const fromB64=s=>{
+  if(!/^[A-Za-z0-9_-]+$/.test(s)||s.length>4000)throw Error('invalid fragment');
+  const b=atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4));
+  return Uint8Array.from(b,c=>c.charCodeAt(0));
+ };
+ async function trustedNow(){
+  const url=new URL(window.location.href);url.hash='';url.search='';
+  url.searchParams.set('_',String(Date.now()));
+  const response=await fetch(url.href,{method:'HEAD',cache:'no-store'});
+  if(!response.ok)throw Error('page unavailable');
+  const header=response.headers.get('Date');
+  const date=header?Date.parse(header):NaN;
+  if(!Number.isFinite(date))throw Error('no trusted time');
+  return date;
+ }
+ try{
+  if(!window.crypto?.subtle)throw Error('secure context required');
+  const pieces=window.location.hash.slice(1).split('.');
+  if(pieces.length!==3)throw Error('bad link');
+  const [iv,k,data]=pieces.map(fromB64);
+  if(iv.length!==12||k.length!==32||data.length<16||data.length>1500)throw Error('malformed token');
+  const key=await window.crypto.subtle.importKey('raw',k,{name:'AES-GCM'},false,['decrypt']);
+  const plain=await window.crypto.subtle.decrypt({name:'AES-GCM',iv},key,data);
+  const payload=JSON.parse(new TextDecoder().decode(plain));
+  if(payload?.v!==1||typeof payload.name!=='string'||!payload.name.trim()||payload.name.length>100||
+     typeof payload.iban!=='string'||!/^[0-9]{24}$/.test(payload.iban)||
+     !Number.isSafeInteger(payload.issuedAt)||!Number.isSafeInteger(payload.expiresAt)||
+     payload.expiresAt-payload.issuedAt!==86400000)throw Error('bad data');
+  // Use online server Date rather than phone clock and fail closed offline.
+  const baseline=await trustedNow(),started=performance.now();
+  if(payload.issuedAt>baseline+300000)throw Error('future link');
+  function check(){
+   const now=baseline+(performance.now()-started);
+   if(now>=payload.expiresAt){deny('اعتبار ۲۴ ساعته این لینک به پایان رسیده است. اطلاعات حساب دیگر نمایش داده نمی‌شود.');return false;}
+   return true;
+  }
+  if(!check())return;
+  $('accountName').textContent=payload.name;
+  $('accountIban').textContent=toFa(payload.iban);
+  info.hidden=false;status.hidden=true;
+  $('copyIban').addEventListener('click',async()=>{
+   try{await navigator.clipboard.writeText(payload.iban);$('copyState').textContent='شماره شبا کپی شد.';}
+   catch(_){$('copyState').textContent='برای کپی، شماره را لمس و انتخاب کنید.';}
+  });
+  setInterval(check,1000);
+ }catch(e){deny('مشاهده اطلاعات امکان‌پذیر نیست. لینک نامعتبر یا منقضی است، یا بررسی آنلاین اعتبار آن در دسترس نیست.');}
+})();
+</script></body></html>
