@@ -1,4 +1,4 @@
-const CACHE = 'samam-dollar-order-v28';
+const CACHE = 'samam-dollar-order-v28-ratefix';
 const FONT_URL = 'https://cdn.jsdelivr.net/gh/artbijan/Web-Font@main/BNazaninBold.woff2';
 const FILES = ['./', './index.html', './samam-v11.html', './samam-v12.html', './samam-v13.html', './samam-v14.html', './samam-v15.html', './samam-v16.html', './samam-v17.html', './samam-v18.html', './samam-v19.html', './samam-v20.html', './samam-v21.html', './samam-v22.html', './samam-v23.html', './samam-v24.html', './samam-v25.html', './samam-v26.html', './samam-v27.html', './samam-v28.html', './a/', './s/', './account.html', './account-server.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', event=>{

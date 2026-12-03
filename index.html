@@ -265,6 +265,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
 const $ = id => document.getElementById(id);
 const ids=['deposit','fee','actual','announced'];
 const fmt = n => new Intl.NumberFormat('fa-IR',{maximumFractionDigits:0}).format(Math.round(n/1000)*1000);
+const rateFmt = n => new Intl.NumberFormat('fa-IR',{maximumFractionDigits:20}).format(n);
 const usdFmt = n => {
   const [whole,fraction]=(Math.round(n*100)/100).toFixed(2).split('.');
   const grouped=whole.replace(/\B(?=(\d{3})+(?!\d))/g,',');
@@ -345,7 +346,7 @@ function drawReceipt(d,kind,stamp){
   // Keep the existing values and calculations; customize the labels and displayed rows only.
   const entries=broker?[
    ['مبلغ واریزی به حساب صراف',fmt(d.deposit)+' تومان'],
-   ['نرخ مورد توافق',fmt(d.actual)+' تومان'],
+   ['نرخ مورد توافق',rateFmt(d.actual)+' تومان'],
    ['مبلغ خرید دلار',fmt(d.spent)+' تومان'],
    ['مقدار دلار خریداری‌شده',usdFmt(d.usd)+' دلار'],
    ['طلب ریالی رحمانی از صراف',fmt(d.total)+' تومان']
@@ -353,7 +354,7 @@ function drawReceipt(d,kind,stamp){
    ['مبلغ واریزی صاحب سرمایه',fmt(d.deposit)+' تومان'],
    ['کارمزد کسرشده',fmt(d.fee)+' تومان'],
    ['مبلغ خرید دلار',fmt(d.net)+' تومان'],
-   ['نرخ دلار',fmt(d.announced)+' تومان'],
+   ['نرخ دلار',rateFmt(d.announced)+' تومان'],
    ['طلب دلاری صاحب سرمایه',usdFmt(d.usd)+' دلار']
   ];
   const w=1280, left=62, right=1218, divider=638;
@@ -516,6 +517,7 @@ const toFa = s => String(s).replace(/[0-9]/g,c=>String.fromCharCode(c.charCodeAt
 const cleanNum = s => toEn(s).replace(/[٬،,\s_]/g,'').replace(/٫/g,'.');
 const parsed = id => {const s=cleanNum(get(id).value);return /^\d+(\.\d+)?$/.test(s)?Number(s):NaN};
 const money = n => numFa(n)+' تومان';
+const rateMoney = n => new Intl.NumberFormat('fa-IR',{maximumFractionDigits:20}).format(n)+' تومان';
 const usd = n => usdFa(n)+' دلار';
 const fontFamily='"SamamBNazanin","B Nazanin","BNazanin","Nazanin",Tahoma,Arial,sans-serif';
 const stampFmt=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'});
@@ -693,14 +695,14 @@ function renderSell(){
  get('sellResults').hidden=false;
  stores.sell.broker=drawCanvas('درخواست فروش دلار ـ صراف',[
   ['مقدار دلار فروخته‌شده',usd(amount)],
-  ['نرخ دلار',money(a)],
+  ['نرخ دلار',rateMoney(a)],
   ['جمع مبلغ فروش',money(real)],
   ['طلب ریالی صاحب سرمایه',money(owner)],
   ['طلب ریالی رحمانی از صراف',money(spread)]
  ],stamp);
  stores.sell.owner=drawCanvas('رسید فروش دلار ـ صاحب سرمایه',[
   ['مقدار دلار فروخته‌شده',usd(amount)],
-  ['نرخ دلار',money(b)],
+  ['نرخ دلار',rateMoney(b)],
   ['طلب ریالی صاحب سرمایه',money(owner)]
  ],stamp);
  sellTab(saleActive);
