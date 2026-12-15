@@ -615,8 +615,8 @@ function blankOrBad(prefix,required){
  const values=required.map(id=>get(id).value.trim());
  return values.every(x=>!x)?'empty':null;
 }
-function drawCanvas(title,entries,stamp,note){
- const w=1280,l=62,r=1218,split=638,top=300,rowH=132,gap=15,bottom=note?144:62;
+function drawCanvas(title,entries,stamp,note,paymentNote){
+ const w=1280,l=62,r=1218,split=638,top=300,rowH=132,gap=15,bottom=paymentNote?180:note?144:62;
  const height=top+entries.length*rowH+Math.max(0,entries.length-1)*gap+bottom;
  const c=document.createElement('canvas');c.width=w;c.height=height;
  const g=c.getContext('2d');
@@ -650,7 +650,17 @@ function drawCanvas(title,entries,stamp,note){
   while(g.measureText(value).width>500&&size>25){size--;g.font='bold '+size+'px '+fontFamily;}
   t(value,(l+split)/2,y+rowH/2+15,size,isLast?'#0e5aad':'#102849','center',510);
  }
- if(note){
+ if(paymentNote){
+   const y=top+entries.length*rowH+Math.max(0,entries.length-1)*gap+30;
+   rect(l,y,r-l,110,24,'#dff3df');
+   const msg='مبلغ '+paymentNote+' به حساب فوق واریز شود.';
+   let sz=42;g.font='bold '+sz+'px '+fontFamily;
+   while(g.measureText(msg).width>920&&sz>20){sz--;g.font='bold '+sz+'px '+fontFamily;}
+   const tw=Math.min(920,g.measureText(msg).width),cx=w/2+tw/2+36;
+   g.beginPath();g.arc(cx,y+55,24,0,Math.PI*2);g.lineWidth=4;g.strokeStyle='#16834b';g.stroke();
+   g.beginPath();g.moveTo(cx-11,y+55);g.lineTo(cx-3,y+64);g.lineTo(cx+12,y+46);g.stroke();
+   t(msg,w/2-30,y+55+sz*.32,sz,'#163d25','center',920);
+ }else if(note){
    const bottomY=top+entries.length*rowH+Math.max(0,entries.length-1)*gap+34;
    rect(62,bottomY,1156,68,16,'#f5f8fc');
    let sz=28;g.font='bold '+sz+'px '+fontFamily;
@@ -718,12 +728,12 @@ function renderSell(){
   ['جمع مبلغ فروش',rateMoney(real)],
   ['طلب ریالی رحمانی از صراف',rateMoney(spread)],
   [accounts.length?'طلب ریالی صاحب سرمایه (مبلغ قابل واریز)':'طلب ریالی صاحب سرمایه',rateMoney(owner),true],...accountEntries
- ],stamp);
+ ],stamp,null,accounts.length===1?rateMoney(owner):null);
  stores.sell.owner=drawCanvas('رسید فروش دلار ـ صاحب سرمایه',[
   ['مقدار دلار فروخته‌شده',usd(amount)],
   ['نرخ دلار',rateMoney(b)],
   [accounts.length?'مبلغ حاصل از فروش (مبلغ قابل واریز)':'مبلغ حاصل از فروش',rateMoney(owner),true],...accountEntries
- ],stamp);
+ ],stamp,null,accounts.length===1?rateMoney(owner):null);
  sellTab(saleActive);
 }
 ['sellUsd','sellActual','sellAnnounced'].forEach(id=>get(id).addEventListener('input',e=>{inputDigits(e,id==='sellUsd');if(id!=='sellUsd')syncMoneyInputWords(id);renderSell();}));
