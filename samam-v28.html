@@ -631,7 +631,8 @@ function drawCanvas(title,entries,stamp,note){
  rect(l,54,r-l,116,25,'#102849');t(title,w/2,128,53,'#fff','center',1070);
  rect(l,190,r-l,78,20,'#eaf3fe');t('تاریخ: '+stamp.date,(split+r)/2,242,37,'#173c69');t('ساعت: '+stamp.time,(l+split)/2,242,37,'#173c69');
  for(let i=0;i<entries.length;i++){
-  const item=entries[i],y=top+i*(rowH+gap),isLast=i===entries.length-1;
+  const item=entries[i],y=top+i*(rowH+gap),isLast=item[2]===true||i===entries.length-1&& !entries.some(e=>e[2]===true)||item[0]==='مجموع مبلغ قابل واریز';
+  if(item[1]===null){rect(l,y,r-l,rowH,24,'#102849');t(item[0],w/2,y+rowH/2+15,42,'#fff','center',1070);continue;}
   rect(l,y,r-l,rowH,24,isLast?'#dcecff':'#f0f6ff');
   g.beginPath();g.moveTo(split,y+22);g.lineTo(split,y+rowH-22);g.lineWidth=2;g.strokeStyle='#8ab1da';g.stroke();
   const words=String(item[0]).split(/\s+/),lines=[];let s='';
@@ -676,11 +677,11 @@ function sellTab(kind){
 function addSellAccount(){
  const c=get('sellAccounts');if(c.children.length>=12)return;
  const row=document.createElement('div');row.className='account-panel';
- row.innerHTML='<div class="account-head"><strong>حساب بانکی</strong><button type="button" class="account-remove">حذف حساب</button></div><div class="form-grid"><div class="field wide"><label>نام صاحب حساب</label><div class="input-box"><input class="account-name" maxlength="90" type="text"></div></div><div class="field wide"><label>شماره شبا (بدون IR)</label><div class="input-box"><input class="account-iban" inputmode="numeric" dir="ltr" type="text"></div></div><div class="field wide"><label>مبلغ واریز (تومان)</label><div class="input-box"><input class="account-amount" inputmode="numeric" type="text"></div></div></div>';
+ row.innerHTML='<div class="account-head"><strong>حساب بانکی</strong><button type="button" class="account-remove">حذف حساب</button></div><div class="form-grid"><div class="field wide"><label>نام صاحب حساب</label><div class="input-box"><input class="account-name" maxlength="90" type="text"></div></div><div class="field wide"><label>شماره شبا (بدون IR)</label><div class="input-box"><input class="account-iban" inputmode="numeric" dir="ltr" type="text"></div></div><div class="field wide"><label>مبلغ واریز (تومان)</label><div class="input-box"><input class="account-amount" inputmode="numeric" type="text"></div><div class="input-words account-words" aria-live="polite"></div></div></div>';
  c.appendChild(row);row.querySelector('.account-remove').onclick=()=>{row.remove();renderSell();};
  row.querySelector('.account-name').oninput=renderSell;
  installIbanInput(row.querySelector('.account-iban'),renderSell);
- row.querySelector('.account-amount').oninput=e=>{inputDigits(e);renderSell();};renderSell();
+ row.querySelector('.account-amount').oninput=e=>{inputDigits(e);row.querySelector('.account-words').textContent=exactTomanWords(e.target.value);renderSell();};renderSell();
 }
 get('sellAddAccount').addEventListener('click',addSellAccount);
 addSellAccount();
@@ -700,13 +701,12 @@ function renderSell(){
  if(!stamp){hide();setError('sell','تاریخ یا ساعت شمسی معتبر نیست.');return;}
  const amount=Math.round(q*100)/100,real=Math.round(amount*a),spread=Math.round(amount*(a-b)),owner=real-spread;
  const rows=Array.from(get('sellAccounts').children);
- rows.forEach(row=>{const input=row.querySelector('.account-amount');input.readOnly=rows.length===1;if(rows.length===1)input.value=toFa(String(owner));});
+ rows.forEach(row=>{const input=row.querySelector('.account-amount');input.readOnly=rows.length===1;if(rows.length===1)input.value=toFa(String(owner).replace(/\B(?=(\d{3})+(?!\d))/g,'٬'));row.querySelector('.account-words').textContent=exactTomanWords(input.value);});
  const accounts=rows.filter(row=>row.querySelector('.account-name').value.trim()||row.querySelector('.account-iban').value.trim()||(rows.length>1&&row.querySelector('.account-amount').value.trim())).map(row=>({name:row.querySelector('.account-name').value.trim(),iban:row.querySelector('.account-iban').value.trim(),amount:Number(cleanNum(row.querySelector('.account-amount').value))}));
  if(![real,spread,owner].every(Number.isSafeInteger)){hide();setError('sell','مبلغ خارج از محدوده معتبر است.');return;}
  if(accounts.some(x=>!x.name||!validIban(x.iban)||!Number.isSafeInteger(x.amount)||x.amount<=0)){hide();setError('sell','مشخصات و مبلغ حساب‌ها را کامل کنید یا حساب را حذف کنید.');return;}
  if(accounts.length&&accounts.reduce((n,x)=>n+x.amount,0)!==owner){hide();setError('sell','جمع مبالغ حساب‌ها باید برابر طلب صاحب سرمایه باشد: '+rateMoney(owner));return;}
- const accountEntries=accounts.flatMap((x,i)=>[['نام صاحب حساب '+toFa(i+1),x.name],['شماره شبای حساب '+toFa(i+1),x.iban],['مبلغ واریز حساب '+toFa(i+1),rateMoney(x.amount)]]);
- if(accounts.length)accountEntries.push(['مجموع مبلغ قابل واریز',rateMoney(owner)]);
+ const accountEntries=accounts.length===1?[['اطلاعات حساب واریز',null],['نام صاحب حساب',accounts[0].name],['شماره شبا',accounts[0].iban]]:accounts.length>1?[['حساب‌های واریز ('+toFa(accounts.length)+' حساب)',null],...accounts.flatMap((x,i)=>[['حساب '+toFa(i+1),null],['نام صاحب حساب',x.name],['شماره شبا',x.iban],['مبلغ واریز',rateMoney(x.amount)]]),['مجموع مبلغ قابل واریز',rateMoney(owner)]]:[];
  sellData={amount,real,owner,spread,stamp};
  get('sellGross').textContent=rateMoney(real);
  get('sellOwnerDebt').textContent=rateMoney(owner);
@@ -716,13 +716,13 @@ function renderSell(){
   ['مقدار دلار فروخته‌شده',usd(amount)],
   ['نرخ دلار',rateMoney(a)],
   ['جمع مبلغ فروش',rateMoney(real)],
-  ['طلب ریالی صاحب سرمایه',rateMoney(owner)],
-  ['طلب ریالی رحمانی از صراف',rateMoney(spread)],...accountEntries
+  ['طلب ریالی رحمانی از صراف',rateMoney(spread)],
+  [accounts.length?'طلب ریالی صاحب سرمایه (مبلغ قابل واریز)':'طلب ریالی صاحب سرمایه',rateMoney(owner),true],...accountEntries
  ],stamp);
  stores.sell.owner=drawCanvas('رسید فروش دلار ـ صاحب سرمایه',[
   ['مقدار دلار فروخته‌شده',usd(amount)],
   ['نرخ دلار',rateMoney(b)],
-  ['طلب ریالی صاحب سرمایه',rateMoney(owner)],...accountEntries
+  [accounts.length?'مبلغ حاصل از فروش (مبلغ قابل واریز)':'مبلغ حاصل از فروش',rateMoney(owner),true],...accountEntries
  ],stamp);
  sellTab(saleActive);
 }
