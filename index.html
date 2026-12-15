@@ -724,14 +724,14 @@ function renderSell(){
  get('sellSpread').textContent=rateMoney(spread);
  get('sellResults').hidden=false;
  stores.sell.broker=drawCanvas('درخواست فروش دلار ـ صراف',[
-  ['مقدار دلار فروخته‌شده',usd(amount)],
+  ['مقدار دلار',usd(amount)],
   ['نرخ دلار',rateMoney(a)],
   ['جمع مبلغ فروش',rateMoney(real)],
   ['طلب ریالی رحمانی از صراف',rateMoney(spread)],
-  [accounts.length&&total===owner?'طلب ریالی صاحب سرمایه (مبلغ قابل واریز)':'طلب ریالی صاحب سرمایه',rateMoney(owner),true],...accountEntries
+  ['طلب ریالی صاحب سرمایه',rateMoney(owner),true],...accountEntries
  ],stamp,null,accounts.length===1?rateMoney(total):null);
  stores.sell.owner=drawCanvas('رسید فروش دلار ـ صاحب سرمایه',[
-  ['مقدار دلار فروخته‌شده',usd(amount)],
+  ['مقدار دلار',usd(amount)],
   ['نرخ دلار',rateMoney(b)],
   [accounts.length&&total===owner?'مبلغ حاصل از فروش (مبلغ قابل واریز)':'مبلغ حاصل از فروش',rateMoney(owner),true],...accountEntries
  ],stamp);
