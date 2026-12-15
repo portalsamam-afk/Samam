@@ -156,7 +156,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
         <button id="sellResetStamp" class="receipt-date-reset" type="button">↻ استفاده از تاریخ و ساعت گوشی</button>
       </div>
       <p class="hint">نرخ اعلامی فروش باید کمتر یا مساوی نرخ واقعی توافق‌شده با صراف باشد.</p>
-      <div class="section"><h2 class="section-title">معرفی حساب جهت واریز وجه (اختیاری)</h2></div><div id="sellAccounts"></div><button type="button" class="secondary" id="sellAddAccount">+ افزودن حساب</button><div id="sellError" class="error" role="alert"></div>
+      <div class="section"><h2 class="section-title">معرفی حساب جهت واریز وجه (اختیاری)</h2></div><div id="sellAccounts"></div><p class="hint">در صورت عدم نیاز، نام و شبا را خالی بگذارید. مبلغ یک حساب خودکار برابر طلب صاحب سرمایه است.</p><button type="button" class="primary" id="sellAddAccount">+ افزودن حساب دیگر</button><div id="sellError" class="error" role="alert"></div>
       <section id="sellResults" class="results" hidden>
         <h3 class="result-title">خلاصه فروش دلار</h3>
         <div class="result-row"><span>مبلغ واقعی فروش دلار</span><strong id="sellGross">—</strong></div>
@@ -683,6 +683,7 @@ function addSellAccount(){
  row.querySelector('.account-amount').oninput=e=>{inputDigits(e);renderSell();};renderSell();
 }
 get('sellAddAccount').addEventListener('click',addSellAccount);
+addSellAccount();
 function renderSell(){
  const required=['sellUsd','sellActual','sellAnnounced'];
  const values=required.map(parsed);
@@ -700,7 +701,7 @@ function renderSell(){
  const amount=Math.round(q*100)/100,real=Math.round(amount*a),spread=Math.round(amount*(a-b)),owner=real-spread;
  const rows=Array.from(get('sellAccounts').children);
  rows.forEach(row=>{const input=row.querySelector('.account-amount');input.readOnly=rows.length===1;if(rows.length===1)input.value=toFa(String(owner));});
- const accounts=rows.map(row=>({name:row.querySelector('.account-name').value.trim(),iban:row.querySelector('.account-iban').value.trim(),amount:Number(cleanNum(row.querySelector('.account-amount').value))}));
+ const accounts=rows.filter(row=>row.querySelector('.account-name').value.trim()||row.querySelector('.account-iban').value.trim()||(rows.length>1&&row.querySelector('.account-amount').value.trim())).map(row=>({name:row.querySelector('.account-name').value.trim(),iban:row.querySelector('.account-iban').value.trim(),amount:Number(cleanNum(row.querySelector('.account-amount').value))}));
  if(![real,spread,owner].every(Number.isSafeInteger)){hide();setError('sell','مبلغ خارج از محدوده معتبر است.');return;}
  if(accounts.some(x=>!x.name||!validIban(x.iban)||!Number.isSafeInteger(x.amount)||x.amount<=0)){hide();setError('sell','مشخصات و مبلغ حساب‌ها را کامل کنید یا حساب را حذف کنید.');return;}
  if(accounts.length&&accounts.reduce((n,x)=>n+x.amount,0)!==owner){hide();setError('sell','جمع مبالغ حساب‌ها باید برابر طلب صاحب سرمایه باشد: '+rateMoney(owner));return;}
