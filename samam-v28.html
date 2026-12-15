@@ -156,7 +156,7 @@ button {border:0;border-radius:13px;min-height:49px;cursor:pointer;font:800 13px
         <button id="sellResetStamp" class="receipt-date-reset" type="button">↻ استفاده از تاریخ و ساعت گوشی</button>
       </div>
       <p class="hint">نرخ اعلامی فروش باید کمتر یا مساوی نرخ واقعی توافق‌شده با صراف باشد.</p>
-      <div class="section"><h2 class="section-title">معرفی حساب جهت واریز وجه (اختیاری)</h2></div><div id="sellAccounts"></div><p class="hint">در صورت عدم نیاز، نام و شبا را خالی بگذارید. مبلغ یک حساب خودکار برابر طلب صاحب سرمایه است.</p><button type="button" class="primary" id="sellAddAccount">+ افزودن حساب دیگر</button><div id="sellError" class="error" role="alert"></div>
+      <div class="section"><h2 class="section-title">معرفی حساب جهت واریز وجه (اختیاری)</h2></div><div id="sellAccounts"></div><p class="hint">در صورت عدم نیاز، نام و شبا را خالی بگذارید. مبلغ پیشنهادی هر حساب قابل ویرایش است؛ مجموع واریز نباید از طلب صاحب سرمایه بیشتر باشد.</p><button type="button" class="primary" id="sellAddAccount">+ افزودن حساب دیگر</button><div id="sellError" class="error" role="alert"></div>
       <section id="sellResults" class="results" hidden>
         <h3 class="result-title">خلاصه فروش دلار</h3>
         <div class="result-row"><span>مبلغ واقعی فروش دلار</span><strong id="sellGross">—</strong></div>
@@ -691,7 +691,7 @@ function addSellAccount(){
  c.appendChild(row);row.querySelector('.account-remove').onclick=()=>{row.remove();renderSell();};
  row.querySelector('.account-name').oninput=renderSell;
  installIbanInput(row.querySelector('.account-iban'),renderSell);
- row.querySelector('.account-amount').oninput=e=>{inputDigits(e);row.querySelector('.account-words').textContent=exactTomanWords(e.target.value);renderSell();};renderSell();
+ row.querySelector('.account-amount').oninput=e=>{row.dataset.manual='1';inputDigits(e);row.querySelector('.account-words').textContent=exactTomanWords(e.target.value);renderSell();};renderSell();
 }
 get('sellAddAccount').addEventListener('click',addSellAccount);
 addSellAccount();
@@ -711,12 +711,13 @@ function renderSell(){
  if(!stamp){hide();setError('sell','تاریخ یا ساعت شمسی معتبر نیست.');return;}
  const amount=Math.round(q*100)/100,real=Math.round(amount*a),spread=Math.round(amount*(a-b)),owner=real-spread;
  const rows=Array.from(get('sellAccounts').children);
- rows.forEach(row=>{const input=row.querySelector('.account-amount');input.readOnly=rows.length===1;if(rows.length===1)input.value=toFa(String(owner).replace(/\B(?=(\d{3})+(?!\d))/g,'٬'));row.querySelector('.account-words').textContent=exactTomanWords(input.value);});
+ let remaining=owner;
+ rows.forEach(row=>{const input=row.querySelector('.account-amount');input.readOnly=false;if(!row.dataset.manual){input.value=toFa(String(Math.max(0,remaining)).replace(/\B(?=(\d{3})+(?!\d))/g,'٬'));}remaining-=Number(cleanNum(input.value))||0;row.querySelector('.account-words').textContent=exactTomanWords(input.value);});
  const accounts=rows.filter(row=>row.querySelector('.account-name').value.trim()||row.querySelector('.account-iban').value.trim()||(rows.length>1&&row.querySelector('.account-amount').value.trim())).map(row=>({name:row.querySelector('.account-name').value.trim(),iban:row.querySelector('.account-iban').value.trim(),amount:Number(cleanNum(row.querySelector('.account-amount').value))}));
  if(![real,spread,owner].every(Number.isSafeInteger)){hide();setError('sell','مبلغ خارج از محدوده معتبر است.');return;}
  if(accounts.some(x=>!x.name||!validIban(x.iban)||!Number.isSafeInteger(x.amount)||x.amount<=0)){hide();setError('sell','مشخصات و مبلغ حساب‌ها را کامل کنید یا حساب را حذف کنید.');return;}
- if(accounts.length&&accounts.reduce((n,x)=>n+x.amount,0)!==owner){hide();setError('sell','جمع مبالغ حساب‌ها باید برابر طلب صاحب سرمایه باشد: '+rateMoney(owner));return;}
- const accountEntries=accounts.length===1?[['اطلاعات حساب واریز',null],['نام صاحب حساب',accounts[0].name],['شماره شبا',accounts[0].iban]]:accounts.length>1?[['حساب‌های واریز ('+toFa(accounts.length)+' حساب)',null],...accounts.flatMap((x,i)=>[['حساب '+toFa(i+1),null],['نام صاحب حساب',x.name],['شماره شبا',x.iban],['مبلغ واریز',rateMoney(x.amount)]]),['مجموع مبلغ قابل واریز',rateMoney(owner)]]:[];
+ const total=accounts.reduce((n,x)=>n+x.amount,0);if(total>owner){hide();setError('sell','جمع مبلغ واریز از مبلغ حاصل از فروش صاحب سرمایه بیشتر است. سقف مجاز: '+rateMoney(owner));return;}
+ const accountEntries=accounts.length===1?[['اطلاعات حساب واریز',null],['نام صاحب حساب',accounts[0].name],['شماره شبا',accounts[0].iban],...(total<owner?[['مبلغ واریز',rateMoney(total)]]:[])]:accounts.length>1?[['حساب‌های واریز ('+toFa(accounts.length)+' حساب)',null],...accounts.flatMap((x,i)=>[['حساب '+toFa(i+1),null],['نام صاحب حساب',x.name],['شماره شبا',x.iban],['مبلغ واریز',rateMoney(x.amount)]]),['مجموع مبلغ قابل واریز',rateMoney(total)]]:[];
  sellData={amount,real,owner,spread,stamp};
  get('sellGross').textContent=rateMoney(real);
  get('sellOwnerDebt').textContent=rateMoney(owner);
@@ -727,13 +728,13 @@ function renderSell(){
   ['نرخ دلار',rateMoney(a)],
   ['جمع مبلغ فروش',rateMoney(real)],
   ['طلب ریالی رحمانی از صراف',rateMoney(spread)],
-  [accounts.length?'طلب ریالی صاحب سرمایه (مبلغ قابل واریز)':'طلب ریالی صاحب سرمایه',rateMoney(owner),true],...accountEntries
- ],stamp,null,accounts.length===1?rateMoney(owner):null);
+  [accounts.length&&total===owner?'طلب ریالی صاحب سرمایه (مبلغ قابل واریز)':'طلب ریالی صاحب سرمایه',rateMoney(owner),true],...accountEntries
+ ],stamp,null,accounts.length===1?rateMoney(total):null);
  stores.sell.owner=drawCanvas('رسید فروش دلار ـ صاحب سرمایه',[
   ['مقدار دلار فروخته‌شده',usd(amount)],
   ['نرخ دلار',rateMoney(b)],
-  [accounts.length?'مبلغ حاصل از فروش (مبلغ قابل واریز)':'مبلغ حاصل از فروش',rateMoney(owner),true],...accountEntries
- ],stamp,null,accounts.length===1?rateMoney(owner):null);
+  [accounts.length&&total===owner?'مبلغ حاصل از فروش (مبلغ قابل واریز)':'مبلغ حاصل از فروش',rateMoney(owner),true],...accountEntries
+ ],stamp);
  sellTab(saleActive);
 }
 ['sellUsd','sellActual','sellAnnounced'].forEach(id=>get(id).addEventListener('input',e=>{inputDigits(e,id==='sellUsd');if(id!=='sellUsd')syncMoneyInputWords(id);renderSell();}));
